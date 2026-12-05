@@ -239,7 +239,12 @@
   .login .f input { background: rgba(255, 255, 255, .06); border-color: rgba(214, 170, 92, .3); color: var(--ebony-ink); }
   .login .f label { color: rgba(244, 234, 216, .65); }
   .login .link { color: var(--gold); }
-  .login .logo { width: 56px !important; height: 104px; margin-bottom: 18px; }
+  .login .violin { height: min(34vh, 260px); margin-bottom: 8px; position: relative; }
+  .login .violin svg { width: 100%; height: 100%; display: block; }
+  @media (prefers-reduced-motion: no-preference) {
+    .bowline { animation: bow 7s ease-in-out infinite alternate; transform-origin: center; }
+    @keyframes bow { from { transform: translate(-14px, 8px); } to { transform: translate(14px, -8px); } }
+  }
   .login h1 { text-align: center; font-family: var(--font-display); font-weight: 600; font-size: 42px; margin: 0 auto; }
   .login p { text-align: center; color: var(--gold); margin: 6px auto 30px; letter-spacing: .3px; }
 
@@ -252,7 +257,42 @@
 
 <!-- LOGIN -->
 <section class="login ebony" id="login" hidden>
-  <span class="logo fmark" aria-hidden="true"></span>
+  <div class="violin" aria-hidden="true"><svg viewBox="0 0 400 520" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <radialGradient id="lv-body" cx="42%" cy="38%" r="70%"><stop offset="0" stop-color="#e3923f"/><stop offset=".45" stop-color="#b3591f"/><stop offset=".85" stop-color="#6a2c0c"/><stop offset="1" stop-color="#3a1806"/></radialGradient>
+        <linearGradient id="lv-neck" x1="0" x2="1"><stop offset="0" stop-color="#1a1410"/><stop offset=".5" stop-color="#3a2f27"/><stop offset="1" stop-color="#120e0b"/></linearGradient>
+        <linearGradient id="lv-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3d595"/><stop offset="1" stop-color="#b8893b"/></linearGradient>
+        <linearGradient id="lv-bow" x1="0" x2="1"><stop offset="0" stop-color="#5c2709"/><stop offset=".5" stop-color="#9a4c1c"/><stop offset="1" stop-color="#3a1806"/></linearGradient>
+        <radialGradient id="lv-glow" cx="50%" cy="55%" r="50%"><stop offset="0" stop-color="#e0903f" stop-opacity=".45"/><stop offset="1" stop-color="#e0903f" stop-opacity="0"/></radialGradient>
+        <filter id="lv-soft"><feGaussianBlur stdDeviation="6"/></filter>
+      </defs>
+      <ellipse cx="200" cy="300" rx="200" ry="230" fill="url(#lv-glow)"/>
+      <g transform="rotate(-24 200 270)">
+        <!-- corpo -->
+        <ellipse cx="203" cy="440" rx="120" ry="16" fill="#000" opacity=".45" filter="url(#lv-soft)"/>
+        <path d="M200 150 C 150 150, 112 170, 112 215 C 112 245, 140 255, 140 285 C 140 305, 98 318, 98 372 C 98 430, 145 460, 200 460 C 255 460, 302 430, 302 372 C 302 318, 260 305, 260 285 C 260 255, 288 245, 288 215 C 288 170, 250 150, 200 150 Z" fill="url(#lv-body)" stroke="#2a1205" stroke-width="3"/>
+        <path d="M200 160 C 156 160, 123 178, 123 216 C 123 242, 150 254, 150 285 C 150 309, 110 322, 110 372 C 110 424, 152 450, 200 450" fill="none" stroke="#f0b067" stroke-opacity=".35" stroke-width="2"/>
+        <!-- f-holes -->
+        <g fill="#140904">
+          <path d="M160 300 c -6 12, -4 24, 0 34 c 4 10, 6 22, -2 34 l 3 2 c 9 -12, 7 -26, 3 -36 c -4 -10, -6 -22, 0 -33 z"/><circle cx="162" cy="298" r="4.5"/><circle cx="159" cy="370" r="4.5"/>
+          <path d="M240 300 c 6 12, 4 24, 0 34 c -4 10, -6 22, 2 34 l -3 2 c -9 -12, -7 -26, -3 -36 c 4 -10, 6 -22, 0 -33 z"/><circle cx="238" cy="298" r="4.5"/><circle cx="241" cy="370" r="4.5"/>
+        </g>
+        <!-- espelho, cavalete, estandarte -->
+        <path d="M191 40 h18 l6 300 h-30 z" fill="url(#lv-neck)"/>
+        <rect x="176" y="338" width="48" height="8" rx="2" fill="#d9b884"/>
+        <path d="M186 392 h28 l-4 58 h-20 z" fill="#1a1410"/>
+        <!-- voluta -->
+        <path d="M190 40 c -16 -4, -20 -30, -2 -36 c 14 -4, 24 8, 18 18 c -4 6, -12 4, -12 -2" fill="none" stroke="#7a3612" stroke-width="10" stroke-linecap="round"/>
+        <!-- cordas -->
+        <g stroke="url(#lv-gold)" stroke-width="1.2"><line x1="194" y1="44" x2="191" y2="392"/><line x1="198.5" y1="44" x2="197" y2="392"/><line x1="203" y1="44" x2="203" y2="392"/><line x1="207.5" y1="44" x2="209" y2="392"/></g>
+      </g>
+      <!-- arco -->
+      <g class="bowline">
+        <line x1="20" y1="150" x2="390" y2="420" stroke="url(#lv-bow)" stroke-width="7" stroke-linecap="round"/>
+        <line x1="26" y1="160" x2="384" y2="428" stroke="#efe3c8" stroke-opacity=".75" stroke-width="2"/>
+        <rect x="356" y="400" width="26" height="14" rx="3" fill="#1a1410" transform="rotate(36 369 407)"/>
+      </g>
+    </svg></div>
   <h1 class="artist-gold"></h1>
   <p>Conversas e agenda</p>
   <form id="loginForm">
