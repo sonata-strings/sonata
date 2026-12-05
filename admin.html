@@ -1,0 +1,1028 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Sonata Strings · Agenda</title>
+<meta name="theme-color" content="#0b0907">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Sonata">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="theme.css">
+<style>
+  body { overscroll-behavior-y: none; }
+  [hidden] { display: none !important; }
+  .wrap { max-width: 640px; margin: 0 auto; }
+  .demo { background: var(--accent); color: #120d08; text-align: center; font-size: 12px; padding: calc(env(safe-area-inset-top) + 3px) 8px 3px; }
+
+  /* topo */
+  .top { padding: calc(env(safe-area-inset-top) + 18px) 0 20px; margin-bottom: 14px; }
+  .has-demo .top { padding-top: 14px; }
+  .top .in { max-width: 640px; margin: 0 auto; padding: 0 18px; display: flex; align-items: center; gap: 14px; }
+  .top .fmark { width: 30px; height: 58px; flex: none; margin: -4px -2px -4px -4px; }
+  .top small { display: block; font-size: 13px; color: var(--gold); letter-spacing: .3px; }
+  .top h1 { font-family: var(--font-display); font-weight: 600; font-size: 36px; line-height: 1.05; margin: 1px 0 0; letter-spacing: -.01em; }
+  main { padding: 4px 14px calc(env(safe-area-inset-bottom) + 96px); }
+
+  /* barra inferior */
+  nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; justify-content: center;
+             background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+             border-top: 1px solid var(--line); padding: 6px 8px calc(env(safe-area-inset-bottom) + 6px); }
+  nav.tabs .in { display: flex; width: 100%; max-width: 640px; }
+  nav.tabs button { flex: 1; border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; color: var(--muted); padding: 6px 0; position: relative; }
+  nav.tabs button svg { width: 24px; height: 24px; }
+  nav.tabs button.on { color: var(--gold); font-weight: 600; }
+  nav.tabs button.on::after { content: ''; position: absolute; top: -7px; left: 30%; right: 30%; height: 2px; border-radius: 2px; background: var(--accent); }
+  .badge { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 18px; height: 18px; border-radius: 9px; background: var(--bad); color: #fff; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center; padding: 0 5px; }
+
+  /* cartões e listas */
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .list { overflow: hidden; }
+  .item { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); width: 100%; text-align: left; background: none; border-left: 0; border-right: 0; border-top: 0; }
+  .item:last-child { border-bottom: 0; }
+  .item:active { background: var(--surface-2); }
+  .av { width: 46px; height: 46px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; font-weight: 600; color: #fff; font-size: 16px; }
+  .grow { flex: 1; min-width: 0; }
+  .l1 { display: flex; align-items: baseline; gap: 8px; }
+  .l1 b { font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .l1 time { font-size: 12px; color: var(--muted); flex: none; }
+  .l2 { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+  .l2 span.txt { flex: 1; min-width: 0; font-size: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .unread .l1 b, .unread .l2 span.txt { color: var(--ink); font-weight: 600; }
+  .udot { width: 10px; height: 8px; border-radius: 50%; background: var(--accent); transform: rotate(-22deg); flex: none; }
+  .lang { font-size: 10.5px; letter-spacing: .4px; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px; flex: none; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 20px; }
+  .empty h3 { font-family: var(--font-display); font-size: 25px; color: var(--ink); margin: 0 0 6px; font-weight: 500; }
+
+  /* botões */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 11px 16px; font-weight: 500; text-decoration: none; color: var(--ink); }
+  .btn.pri { background: var(--varnish); color: var(--brand-ink); border-color: transparent; }
+  .btn.danger { color: var(--bad); }
+  .btn.block { width: 100%; }
+  .btn svg { width: 18px; height: 18px; }
+  .row-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .row-btns .btn { flex: 1; }
+  .fab { position: fixed; right: max(18px, calc(50% - 302px)); bottom: calc(env(safe-area-inset-bottom) + 84px); z-index: 9; width: 58px; height: 58px; border-radius: 50%; border: 0;
+         background: var(--varnish); color: var(--brand-ink); box-shadow: 0 8px 24px rgba(224, 144, 63, .3); display: flex; align-items: center; justify-content: center; }
+  .fab svg { width: 26px; height: 26px; }
+
+  /* agenda */
+  .summary { display: flex; gap: 10px; margin: 2px 0 14px; }
+  .stat { flex: 1; padding: 12px 14px; }
+  .stat small { display: block; font-size: 12px; color: var(--muted); }
+  .stat b { font-family: var(--font-display); font-size: 28px; font-weight: 500; line-height: 1.1; }
+  .cal { padding: 10px 10px 8px; margin-bottom: 16px; }
+  .cal-h { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 6px; }
+  .cal-h b { font-family: var(--font-display); font-size: 22px; font-weight: 500; }
+  .icon-btn { width: 36px; height: 36px; border-radius: 50%; border: 0; background: none; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); }
+  .icon-btn svg { width: 20px; height: 20px; }
+  .cal-g { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+  .cal-g .wd { font-size: 11px; color: var(--muted); padding: 4px 0; text-transform: uppercase; }
+  .cal-g button { border: 0; background: none; height: 42px; border-radius: 12px; position: relative; font-size: 15px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  .cal-g button.out { color: var(--muted); opacity: .4; }
+  .cal-g button.today span { color: var(--gold); font-weight: 700; }
+  .cal-g button.sel { background: var(--varnish); color: var(--brand-ink); }
+  .cal-g button.sel span { color: var(--brand-ink) !important; }
+  .dots { display: flex; gap: 2px; height: 5px; }
+  .dots i { width: 6px; height: 4.5px; border-radius: 50%; transform: rotate(-22deg); }
+  .sec-h { display: flex; align-items: center; justify-content: space-between; margin: 18px 4px 8px; }
+  .sec-h h2 { font-family: var(--font-display); font-weight: 600; font-size: 23px; margin: 0; }
+  .link { border: 0; background: none; color: var(--gold); font-size: 14px; font-weight: 500; padding: 4px; }
+  .ev { display: flex; gap: 14px; padding: 13px 14px; align-items: center; }
+  .date { width: 50px; flex: none; text-align: center; border-right: 1px solid var(--line); padding-right: 12px; }
+  .date b { display: block; font-family: var(--font-display); font-size: 30px; line-height: 1; font-weight: 500; }
+  .date small { font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: .5px; }
+  .ev .t { font-weight: 600; }
+  .ev .s { font-size: 13.5px; color: var(--muted); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ev.cancelado .t { text-decoration: line-through; opacity: .6; }
+  .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+  .pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .st-consulta { color: var(--warn); background: color-mix(in srgb, var(--warn) 13%, transparent); }
+  .st-confirmado { color: var(--ok); background: color-mix(in srgb, var(--ok) 13%, transparent); }
+  .st-concluido { color: var(--muted); background: var(--surface-2); }
+  .st-cancelado { color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, transparent); }
+
+  /* ajustes */
+  .set { padding: 16px; margin-bottom: 14px; }
+  .set h3 { margin: 0 0 4px; font-size: 16px; }
+  .set p { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+  .url { font-size: 14px; background: var(--surface-2); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; overflow-wrap: anywhere; }
+
+  /* chat */
+  #chat { position: fixed; inset: 0; z-index: 20; background: var(--bg) var(--staff); display: flex; flex-direction: column; transform: translateX(100%); transition: transform .28s cubic-bezier(.2, .8, .2, 1); }
+  #chat.open { transform: none; }
+  #chat .inner { flex: 1; display: flex; flex-direction: column; min-height: 0; width: 100%; max-width: 640px; margin: 0 auto; }
+  .chat-h { display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top) + 8px) 8px 10px; }
+  .chat-h .icon-btn { color: var(--ebony-ink); }
+  .chat-h .mini { background: transparent; border-color: rgba(214, 170, 92, .45); color: var(--gold); }
+  .chat-h .grow b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chat-h .grow small { font-size: 12px; color: rgba(244, 234, 216, .65); display: flex; align-items: center; gap: 4px; }
+  .chat-h .grow small svg { width: 12px; height: 12px; }
+  .chat-h .av { width: 38px; height: 38px; font-size: 14px; }
+  .mini { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 5px; }
+  .mini svg { width: 15px; height: 15px; }
+  #cmsgs { flex: 1; overflow-y: auto; padding: 14px 12px 8px; }
+  .day { text-align: center; font-size: 12px; color: var(--muted); margin: 14px 0 10px; }
+  .row { display: flex; flex-direction: column; margin: 3px 0; align-items: flex-start; }
+  .row.me { align-items: flex-end; }
+  .bubble { max-width: 82%; padding: 9px 13px 7px; border-radius: var(--radius); background: var(--bubble-them); color: var(--bubble-them-ink); box-shadow: var(--shadow); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15.5px; }
+  .row.them .bubble { border-bottom-left-radius: 6px; }
+  .row.me .bubble { background: var(--bubble-me); color: var(--bubble-me-ink); border-bottom-right-radius: 6px; }
+  .bubble.orig { font-style: italic; }
+  .meta { display: block; font-size: 11px; opacity: .6; margin-top: 3px; text-align: right; }
+  .row.pending .bubble { opacity: .6; }
+  /* etiqueta sutil com o idioma original */
+  .orig-tag { border: 0; background: none; font-size: 11.5px; color: var(--muted); padding: 3px 6px 2px; display: inline-flex; align-items: center; gap: 4px; }
+  .orig-tag svg { width: 12px; height: 12px; opacity: .8; }
+  .orig-tag u { text-decoration: none; color: var(--accent); font-weight: 500; }
+  .chat-f { padding: 8px 10px calc(env(safe-area-inset-bottom) + 8px); }
+  .composer { display: flex; align-items: flex-end; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 6px 6px 6px 16px; box-shadow: var(--shadow); }
+  .composer textarea { flex: 1; border: 0; outline: 0; background: transparent; resize: none; max-height: 140px; padding: 8px 0; line-height: 1.35; }
+  .send { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--varnish); color: var(--brand-ink); display: flex; align-items: center; justify-content: center; flex: none; }
+  .send:disabled { opacity: .35; }
+  .send svg { width: 18px; height: 18px; }
+  .hint { text-align: center; font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+
+  /* folha (bottom sheet) */
+  #sheetBg { position: fixed; inset: 0; z-index: 30; background: rgba(20, 12, 10, .42); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  #sheetBg.open { opacity: 1; pointer-events: auto; }
+  #sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; max-width: 640px; margin: 0 auto; max-height: 92dvh; overflow-y: auto; background: var(--surface);
+           border-radius: 22px 22px 0 0; padding: 8px 18px calc(env(safe-area-inset-bottom) + 18px); transform: translateY(105%); transition: transform .28s cubic-bezier(.2, .8, .2, 1); }
+  #sheet.open { transform: none; }
+  .sheet-x { position: absolute; top: 10px; right: 10px; background: var(--surface-2); }
+  .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 4px auto 12px; }
+  #sheet h2 { font-family: var(--font-display); font-weight: 600; font-size: 28px; margin: 0 0 12px; padding-right: 40px; }
+  .f { margin-bottom: 12px; }
+  .f label { display: block; font-size: 12.5px; color: var(--muted); margin: 0 0 4px 2px; font-weight: 500; }
+  .f input, .f select, .f textarea { width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); outline: none; min-height: 46px; }
+  .f input:focus, .f select:focus, .f textarea:focus { border-color: var(--accent); }
+  .f2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: var(--surface-2); border-radius: 12px; padding: 4px; }
+  .seg button { border: 0; background: none; border-radius: 9px; padding: 8px 2px; font-size: 12.5px; font-weight: 500; color: var(--muted); }
+  .seg button.on { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+  .check { display: flex; align-items: center; gap: 10px; padding: 4px 2px; }
+  .check input { width: 22px; height: 22px; accent-color: var(--gold); }
+  .stat .sub { display: block; font-size: 12px; color: var(--warn); margin-top: 2px; }
+  .stat .sub.ok, .ok { color: var(--ok); }
+  .pline { font-size: 13px; color: var(--muted); }
+  .pline b { color: var(--warn); font-weight: 600; }
+  .pay { background: var(--surface-2); border-radius: 16px; padding: 12px; margin-bottom: 12px; }
+  .pay .f input { background: var(--surface); }
+  .pay-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 2px 10px; }
+  .pay-h > b { font-family: var(--font-display); font-weight: 600; font-size: 20px; }
+  .pay-h span { font-size: 13px; color: var(--muted); text-align: right; }
+  .pay-h span b { color: var(--warn); }
+  .bar { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--muted) 22%, transparent); overflow: hidden; margin: -2px 0 12px; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--varnish); border-radius: 3px; transition: width .25s; }
+  .bar i.full { background: var(--ok); }
+  .prow { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px 10px; margin-bottom: 8px; }
+  .prow.paid { border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); }
+  .prow-h { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 600; color: var(--muted); margin: 0 2px 6px; }
+  .px { border: 0; background: none; color: var(--muted); font-size: 14px; padding: 2px 6px; }
+  .prow-g { display: grid; grid-template-columns: minmax(0, .8fr) auto minmax(0, 1.35fr); gap: 8px; align-items: center; }
+  .prow-g input[type=number], .prow-g input[type=date] { width: 100%; min-width: 0; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); min-height: 42px; outline: none; }
+  .ptog { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 500; padding: 0 4px; white-space: nowrap; }
+  .ptog input { width: 22px; height: 22px; accent-color: var(--ok); margin: 0; }
+  .prow.paid .ptog { color: var(--ok); }
+  .pay-h .ok, .pb-top .ok { color: var(--ok); font-weight: 600; }
+  .pwait { font-size: 12.5px; color: var(--muted); font-style: italic; }
+  .row-btns .btn:disabled { opacity: .45; }
+  .paybox { min-width: 0; }
+  .pb-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+  .pb-top > b { font-size: 17px; }
+  .pb-top span { font-size: 13.5px; color: var(--muted); }
+  .pb-top span b { color: var(--warn); }
+  .paybox .bar { margin: 0 0 8px; }
+  .pb-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px dashed var(--line); font-size: 14px; }
+  .pb-row b { font-weight: 600; }
+  .pb-row em { font-style: normal; font-size: 12.5px; color: var(--ok); white-space: nowrap; }
+  .pb-row .mini { padding: 4px 10px; font-size: 12.5px; }
+  .masked { letter-spacing: 1px; color: var(--muted); white-space: nowrap; }
+  .viewer .admin-only { display: none !important; }
+  .viewer-only { display: none; }
+  .viewer .viewer-only { display: block; }
+  .readonly { text-align: center; font-size: 13.5px; color: var(--muted); background: var(--surface); border: 1px dashed var(--line); border-radius: 14px; padding: 12px; }
+  .pb-row em.pend { color: var(--muted); font-style: italic; }
+  .team .item:disabled { opacity: 1; cursor: default; }
+  .role { font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap; border: 1px solid var(--line); color: var(--muted); }
+  .role.r-owner { color: var(--gold); border-color: color-mix(in srgb, var(--gold) 50%, transparent); }
+  .role.r-admin { color: var(--ink); }
+  .role.off { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, transparent); }
+  .seg2 { grid-template-columns: 1fr 1fr; }
+  .seg3 { grid-template-columns: repeat(3, 1fr); }
+  .rhelp { font-size: 13px; color: var(--muted); margin: 6px 2px 0; }
+  .pw { display: flex; align-items: center; gap: 6px; }
+  .pw input { flex: 1; }
+  .pushcard { padding: 16px; margin-bottom: 14px; border-color: color-mix(in srgb, var(--gold) 45%, var(--line)); background: radial-gradient(90% 120% at 100% 0%, rgba(224, 144, 63, .16), transparent 60%), var(--surface); }
+  .pc-top { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+  .pc-top b { font-size: 16px; }
+  .pc-top p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+  .bell { width: 40px; height: 40px; border-radius: 12px; flex: none; display: grid; place-items: center; color: var(--gold); border: 1px solid rgba(209, 171, 98, .4); }
+  .bell svg { width: 22px; height: 22px; }
+  @media (prefers-reduced-motion: no-preference) { .bell svg { animation: ring 2.6s ease-in-out infinite; transform-origin: 50% 10%; } @keyframes ring { 0%, 70%, 100% { transform: rotate(0); } 75% { transform: rotate(12deg); } 85% { transform: rotate(-10deg); } 92% { transform: rotate(5deg); } } }
+  .howto { padding-left: 22px; margin: 0 0 8px; line-height: 1.55; }
+  .howto li { margin-bottom: 10px; }
+  .warnbox { background: color-mix(in srgb, var(--warn) 14%, transparent); color: var(--warn); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; margin-bottom: 12px; }
+  .dl { display: grid; grid-template-columns: 24px 1fr; gap: 10px 10px; margin: 4px 0 16px; align-items: start; }
+  .dl svg { width: 20px; height: 20px; color: var(--muted); margin-top: 1px; }
+  .dl div { font-size: 15px; }
+  .dl div small { display: block; color: var(--muted); font-size: 12.5px; }
+  .menu .btn { justify-content: flex-start; margin-bottom: 8px; }
+
+  /* login */
+  .login { min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; padding: 24px; }
+  .login > * { width: 100%; max-width: 380px; margin-left: auto; margin-right: auto; }
+  .login::after { top: -10%; bottom: auto; height: 60%; }
+  .login .f input { background: rgba(255, 255, 255, .06); border-color: rgba(214, 170, 92, .3); color: var(--ebony-ink); }
+  .login .f label { color: rgba(244, 234, 216, .65); }
+  .login .link { color: var(--gold); }
+  .login .logo { width: 56px !important; height: 104px; margin-bottom: 18px; }
+  .login h1 { text-align: center; font-family: var(--font-display); font-weight: 600; font-size: 42px; margin: 0; }
+  .login p { text-align: center; color: var(--gold); margin: 6px 0 30px; letter-spacing: .3px; }
+
+  .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 96px); transform: translateX(-50%); z-index: 50; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; text-align: center; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="demo" id="demo" hidden>Prévia · modo demonstração (os dados ficam só neste aparelho)</div>
+
+<!-- LOGIN -->
+<section class="login ebony" id="login" hidden>
+  <span class="logo fmark" aria-hidden="true"></span>
+  <h1 class="artist-gold"></h1>
+  <p>Conversas e agenda</p>
+  <form id="loginForm">
+    <div class="f"><label>Usuário</label><input id="lemail" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></div>
+    <div class="f"><label>Senha</label><input id="lpass" type="password" autocomplete="current-password" required></div>
+    <button class="btn pri block" type="submit">Entrar</button>
+    <button class="link" type="button" id="forgot" style="display:block;margin:14px auto 0">Esqueci a senha</button>
+  </form>
+</section>
+
+<!-- APP -->
+<div id="app" hidden>
+  <header class="top ebony"><div class="in"><span class="fmark" aria-hidden="true"></span><div><small><span class="artist"></span><span id="roleTag"></span></small><h1 id="title">Conversas</h1></div></div></header>
+  <div class="wrap">
+    <main>
+      <section id="tab-conv"></section>
+      <section id="tab-agenda" hidden></section>
+      <section id="tab-ajustes" hidden></section>
+    </main>
+  </div>
+  <button class="fab" id="fab" hidden aria-label="Novo evento"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  <nav class="tabs"><div class="in">
+    <button data-tab="conv" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5z"/></svg>Conversas<span class="badge" id="nbadge" hidden></span></button>
+    <button data-tab="agenda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Agenda</button>
+    <button data-tab="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>Ajustes</button>
+  </div></nav>
+</div>
+
+<!-- CHAT -->
+<section id="chat" aria-hidden="true"><div class="inner">
+  <div class="chat-h ebony">
+    <button class="icon-btn" id="back" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="av" id="cav"></div>
+    <div class="grow"><b id="cname"></b><small id="clang"></small></div>
+    <button class="mini admin-only" id="cevent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M12 13v5M9.5 15.5h5"/></svg>Evento</button>
+    <button class="icon-btn" id="cmore" aria-label="Mais"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
+  </div>
+  <div id="cmsgs"></div>
+  <div class="chat-f">
+    <div class="readonly viewer-only">Perfil de consulta: você pode ler as conversas, mas não responder.</div>
+    <form class="composer admin-only" id="cform">
+      <textarea id="cinput" rows="1" placeholder="Escreva em português…"></textarea>
+      <button class="send" id="csend" type="submit" disabled aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </form>
+    <div class="hint" id="chint"></div>
+  </div>
+</div></section>
+
+<div id="sheetBg"></div>
+<div id="sheet" role="dialog" aria-modal="true"></div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { CONFIG } from './config.js';
+import * as D from './data.js';
+const { esc } = D;
+const $ = id => document.getElementById(id);
+const ICON = {
+  globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+  user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+  money: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>',
+  note: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h14v16H5zM8 9h8M8 13h8M8 17h5"/></svg>',
+  chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/></svg>',
+  cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+  left: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10.3 20a1.9 1.9 0 0 0 3.4 0"/></svg>',
+  right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>'
+};
+
+document.querySelectorAll('.artist').forEach(e => e.textContent = CONFIG.artistName);
+document.querySelectorAll('.artist-gold').forEach(e => e.innerHTML = esc(CONFIG.artistName).replace(/(\S+)$/, '<span class="gold">$1</span>'));
+if (D.DEMO) { $('demo').hidden = false; document.body.classList.add('has-demo'); D.seedDemo(); }
+
+/* ───── estado ───── */
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent);
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+
+let convs = [], events = [], openCid = null, openConv = null, cmsgs = [], cpending = [], unsubMsgs = null, unsubConv = null;
+let role = null, me = null, team = [];
+const canEdit = () => role === 'owner' || role === 'admin';
+const canMoney = canEdit;
+const ROLE = { owner: 'Dono', admin: 'Administrador', viewer: 'Só consulta' };
+let tab = 'conv', calCursor = firstOfMonth(new Date()), selDay = null, showPast = false;
+const showOrig = new Set();
+
+/* ───── utilidades ───── */
+function toast(s) { const el = $('toast'); el.textContent = s; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2600); }
+const money = v => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: CONFIG.currency || 'USD', maximumFractionDigits: 0 }).format(+v || 0);
+// quem é "só consulta" vê os valores escondidos, como senha
+const MASK = `<span class="masked" title="Valor oculto">${money(0).replace(/[\d.,\s]/g, '')} ••••</span>`;
+const moneyV = v => canMoney() ? money(v) : MASK;
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+function firstOfMonth(d) { return new Date(d.getFullYear(), d.getMonth(), 1); }
+const parseYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const todayStr = () => ymd(new Date());
+const fmt = (d, o) => { const t = new Intl.DateTimeFormat('pt-BR', o).format(d); return t[0].toUpperCase() + t.slice(1); };
+function relTime(ts) {
+  const d = new Date(ts), now = new Date();
+  if (d.toDateString() === now.toDateString()) return fmt(d, { hour: '2-digit', minute: '2-digit' });
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if (d.toDateString() === y.toDateString()) return 'Ontem';
+  if (now - d < 6 * 864e5) return fmt(d, { weekday: 'short' }).replace('.', '');
+  return fmt(d, { day: '2-digit', month: '2-digit' });
+}
+function dayLabel(ts) {
+  const d = new Date(ts), now = new Date();
+  if (d.toDateString() === now.toDateString()) return 'Hoje';
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if (d.toDateString() === y.toDateString()) return 'Ontem';
+  return fmt(d, { weekday: 'long', day: 'numeric', month: 'long' });
+}
+const PALETTE = ['#8a4419', '#5e3a22', '#3f5a48', '#6a4a2a', '#7a2f2a', '#405060', '#8a6a2a'];
+function avatar(name, el) {
+  const n = (name || '?').trim(); let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const ini = (n.split(/\s+/).filter(w => /\p{L}/u.test(w[0])).slice(0, 2).map(w => w[0]).join('') || n[0]).toUpperCase();
+  return `<div class="av" style="background:${PALETTE[h % PALETTE.length]}">${esc(ini)}</div>`;
+}
+const STATUS = { consulta: 'Em negociação', confirmado: 'Confirmado', concluido: 'Concluído', cancelado: 'Cancelado' };
+const STCOLOR = { consulta: 'var(--warn)', confirmado: 'var(--ok)', concluido: 'var(--muted)', cancelado: 'var(--bad)' };
+const isPhone = s => (s || '').replace(/\D/g, '').length >= 8 && !/@/.test(s);
+const isEmail = s => /\S+@\S+\.\S+/.test(s || '');
+
+/* ───── login ───── */
+let booted = false;
+D.adminOnAuth(async u => {
+  if (u) {
+    const r = await D.myRole(u);
+    if (!r) {
+      toast('Este login não tem acesso ao app. Fale com o administrador.');
+      await D.adminSignOut(); u = null;
+    } else { role = r; me = u; }
+  }
+  $('login').hidden = !!u; $('app').hidden = !u;
+  if (u && !booted) { booted = true; boot(); }
+});
+
+$('loginForm').onsubmit = async e => {
+  e.preventDefault();
+  try { await D.adminSignIn($('lemail').value.trim(), $('lpass').value); }
+  catch (err) { toast('Usuário ou senha incorretos'); }
+};
+$('forgot').onclick = () => toast('Peça a um administrador para criar uma nova senha para você.');
+
+function boot() {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  D.watchConversations(list => { convs = list; renderConv(); updateBadge(); if (!openCid) routeFromHash(); });
+  document.body.classList.toggle('viewer', !canEdit());
+  $('roleTag').textContent = role === 'owner' ? '' : ' · ' + ROLE[role];
+  D.watchEvents(list => { events = list; if (tab === 'agenda') renderAgenda(); }, canMoney());
+  if (canEdit()) D.watchTeam(list => { team = list; if (tab === 'ajustes') renderAjustes(); });
+  renderAjustes();
+  refreshPush();
+  document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+  $('fab').onclick = () => openEventForm({});
+  const h = location.hash;
+  if (h === '#agenda' || h === '#ajustes') setTab(h.slice(1));
+}
+function routeFromHash() {
+  const m = location.hash.match(/^#c=(.+)$/);
+  if (m && convs.find(c => c.id === m[1])) openChat(m[1]);
+}
+addEventListener('hashchange', () => { if (!openCid) routeFromHash(); });
+
+function setTab(t) {
+  tab = t;
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  ['conv', 'agenda', 'ajustes'].forEach(x => $('tab-' + x).hidden = x !== t);
+  $('title').textContent = { conv: 'Conversas', agenda: 'Agenda', ajustes: 'Ajustes' }[t];
+  $('fab').hidden = t !== 'agenda' || !canEdit();
+  if (t === 'agenda') renderAgenda();
+  if (t === 'ajustes') renderAjustes();
+  scrollTo(0, 0);
+}
+
+function updateBadge() {
+  const n = convs.filter(c => c.unreadAdmin).length;
+  $('nbadge').hidden = !n; $('nbadge').textContent = n;
+  document.title = (n ? `(${n}) ` : '') + CONFIG.artistName;
+  try { n ? navigator.setAppBadge?.(n) : navigator.clearAppBadge?.(); } catch {}
+  if (CONFIG.workerUrl && !D.DEMO) D.workerAdmin('/badge', { count: n }).catch(() => {});
+}
+
+/* ───── CONVERSAS ───── */
+function chatLink() { return new URL('chat.html', location.href).href; }
+function renderConv() {
+  const box = $('tab-conv');
+  if (!convs.length) {
+    box.innerHTML = pushBanner() + `<div class="card empty"><h3>Nenhuma conversa ainda</h3>Quando alguém tocar no seu link, a conversa aparece aqui.<div class="url" style="margin-top:14px">${esc(chatLink())}</div><button class="btn" id="copy0">Copiar link</button></div>`;
+    $('copy0').onclick = copyLink; bindPushBanner(); return;
+  }
+  box.innerHTML = pushBanner() + `<div class="card list">${convs.map(c => `
+    <button class="item${c.unreadAdmin ? ' unread' : ''}" data-cid="${esc(c.id)}">
+      ${avatar(c.name)}
+      <div class="grow">
+        <div class="l1"><b>${esc(c.name || 'Visitante')}</b><time>${c.updatedAt ? relTime(c.updatedAt) : ''}</time></div>
+        <div class="l2"><span class="txt">${c.lastFrom === 'admin' ? 'Você: ' : ''}${esc(c.lastText || '')}</span>${c.lang && c.lang !== 'pt' ? `<span class="lang">${esc(c.lang)}</span>` : ''}${c.unreadAdmin ? '<span class="udot"></span>' : ''}</div>
+      </div>
+    </button>`).join('')}</div>`;
+  box.querySelectorAll('[data-cid]').forEach(b => b.onclick = () => openChat(b.dataset.cid));
+  bindPushBanner();
+}
+
+/* ───── aviso para ativar as notificações ───── */
+let pushStatus = null;
+async function refreshPush() { pushStatus = D.DEMO ? 'demo' : await pushState(); renderConv(); }
+function pushBanner() {
+  if (!pushStatus || pushStatus === 'on') return '';
+  if (!D.DEMO && !CONFIG.workerUrl) return '';
+  try { if (sessionStorage.getItem('ss_push_later')) return ''; } catch {}
+  const denied = typeof Notification !== 'undefined' && Notification.permission === 'denied';
+  const txt = denied ? 'As notificações estão bloqueadas neste aparelho. Toque para ver como liberar.'
+    : isIOS && !standalone ? 'Para receber aviso de cada mensagem nova, instale o app na Tela de Início. Leva 10 segundos.'
+    : 'Receba um aviso no celular a cada mensagem nova de cliente.';
+  return `<div class="card pushcard">
+    <div class="pc-top"><span class="bell">${ICON.bell}</span><div><b>Ative as notificações</b><p>${txt}</p></div></div>
+    <div class="row-btns"><button class="btn pri" id="pbOn">${denied ? 'Como liberar' : isIOS && !standalone ? 'Como instalar' : 'Ativar agora'}</button><button class="btn" id="pbLater">Depois</button></div>
+  </div>`;
+}
+function bindPushBanner() {
+  if (!$('pbOn')) return;
+  $('pbLater').onclick = () => { try { sessionStorage.setItem('ss_push_later', '1'); } catch {} renderConv(); };
+  $('pbOn').onclick = async () => {
+    const denied = typeof Notification !== 'undefined' && Notification.permission === 'denied';
+    if (denied) return openSheet(`<h2>Liberar notificações</h2><ol class="howto">
+      <li>Abra os <b>Ajustes</b> do iPhone.</li><li>Toque em <b>Notificações</b>.</li>
+      <li>Procure <b>Sonata</b> na lista e ative <b>Permitir Notificações</b>.</li><li>Volte ao app. Pronto!</li></ol>`);
+    if (isIOS && !standalone) return openSheet(`<h2>Instalar o app</h2><ol class="howto">
+      <li>Abra esta página no <b>Safari</b>.</li><li>Toque no botão <b>Compartilhar</b> (o quadrado com a seta para cima).</li>
+      <li>Escolha <b>Adicionar à Tela de Início</b> e depois <b>Adicionar</b>.</li>
+      <li>Abra o app pelo novo ícone e toque em <b>Ativar notificações</b>.</li></ol>`);
+    if (D.DEMO) return toast('Na prévia não dá para ativar. No app instalado, aqui aparece o pedido de permissão do iPhone.');
+    await enablePush(); refreshPush();
+  };
+}
+
+async function openChat(cid) {
+  openCid = cid; cmsgs = []; cpending = []; showOrig.clear(); renderMsgs._init = false;
+  openConv = convs.find(c => c.id === cid) || { id: cid };
+  history.replaceState(null, '', '#c=' + cid);
+  renderChatHead(); renderMsgs();
+  $('chat').classList.add('open'); $('chat').setAttribute('aria-hidden', 'false');
+  unsubConv = await D.watchConversation(cid, c => { if (openCid !== cid || !c) return; openConv = c; renderChatHead(); if (c.unreadAdmin && canEdit()) D.saveConversation(cid, { unreadAdmin: false }); });
+  unsubMsgs = await D.watchMessages(cid, list => { if (openCid !== cid) return; cmsgs = list; renderMsgs(); });
+}
+function closeChat() {
+  unsubMsgs && unsubMsgs(); unsubConv && unsubConv(); unsubMsgs = unsubConv = null;
+  openCid = null; openConv = null;
+  $('chat').classList.remove('open'); $('chat').setAttribute('aria-hidden', 'true');
+  history.replaceState(null, '', location.pathname + location.search);
+}
+$('back').onclick = closeChat;
+
+function convLang() { return openConv?.lang || openConv?.navLang || 'en'; }
+function renderChatHead() {
+  const c = openConv || {};
+  $('cav').outerHTML = avatar(c.name).replace('class="av"', 'class="av" id="cav"');
+  $('cname').textContent = c.name || 'Visitante';
+  const l = convLang();
+  $('clang').innerHTML = l === 'pt' ? esc(c.contact || '') : `${ICON.globe} Em ${esc(D.langName(l))} · traduzido`;
+  $('chint').textContent = !canEdit() || l === 'pt' ? '' : `Você escreve em português e ${c.name?.split(' ')[0] || 'o cliente'} recebe em ${D.langName(l)}.`;
+}
+
+function renderMsgs() {
+  const box = $('cmsgs');
+  const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 100;
+  let html = '', last = '';
+  for (const m of [...cmsgs, ...cpending]) {
+    const dl = dayLabel(m.createdAt);
+    if (dl !== last) { html += `<div class="day">${esc(dl)}</div>`; last = dl; }
+    const me = m.from === 'admin';
+    const o = showOrig.has(m.id);
+    let text, tag = '';
+    if (me) {
+      const translated = m.visLang && m.visLang !== 'pt' && m.textVisitor && m.textVisitor !== m.text;
+      text = o && translated ? m.textVisitor : m.text;
+      if (m.pending) tag = `<span class="orig-tag">${ICON.globe} traduzindo…</span>`;
+      else if (translated) tag = `<button class="orig-tag" data-orig="${esc(m.id)}">${ICON.globe} ${o ? 'Mostrando o que o cliente recebeu' : `Enviado em ${esc(D.langName(m.visLang))}`} · <u>${o ? 'ver em português' : 'ver'}</u></button>`;
+    } else {
+      const foreign = m.lang && m.lang !== 'pt';
+      text = o || !m.textPt ? m.text : m.textPt;
+      if (!m.lang && !m.textPt) tag = `<span class="orig-tag">${ICON.globe} traduzindo…</span>`;
+      else if (foreign) tag = `<button class="orig-tag" data-orig="${esc(m.id)}">${ICON.globe} ${o ? 'Texto original' : `Original em ${esc(D.langName(m.lang))}`} · <u>${o ? 'ver tradução' : 'ver original'}</u></button>`;
+    }
+    html += `<div class="row ${me ? 'me' : 'them'}${m.pending ? ' pending' : ''}"><div class="bubble${o ? ' orig' : ''}">${esc(text)}<span class="meta">${fmt(new Date(m.createdAt), { hour: '2-digit', minute: '2-digit' })}</span></div>${tag}</div>`;
+  }
+  box.innerHTML = html || `<div class="empty">Sem mensagens.</div>`;
+  box.querySelectorAll('[data-orig]').forEach(b => b.onclick = () => { const id = b.dataset.orig; showOrig.has(id) ? showOrig.delete(id) : showOrig.add(id); renderMsgs(); });
+  if (atBottom || cpending.length || !renderMsgs._init) { box.scrollTop = box.scrollHeight; renderMsgs._init = true; }
+}
+
+const cinput = $('cinput');
+function grow() { cinput.style.height = 'auto'; cinput.style.height = Math.min(cinput.scrollHeight, 140) + 'px'; $('csend').disabled = !cinput.value.trim(); }
+cinput.addEventListener('input', grow);
+cinput.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)) { e.preventDefault(); $('cform').requestSubmit(); } });
+
+const MAIL_SUBJ = { en: `New message from ${CONFIG.artistName}`, es: `Nuevo mensaje de ${CONFIG.artistName}`, fr: `Nouveau message de ${CONFIG.artistName}`,
+  it: `Nuovo messaggio da ${CONFIG.artistName}`, de: `Neue Nachricht von ${CONFIG.artistName}`, pt: `Nova mensagem de ${CONFIG.artistName}` };
+const MAIL_CTA = { en: 'Reply here:', es: 'Responde aquí:', fr: 'Répondez ici :', it: 'Rispondi qui:', de: 'Hier antworten:', pt: 'Responda aqui:' };
+
+$('cform').onsubmit = async e => {
+  e.preventDefault();
+  const text = cinput.value.trim(); if (!text || !openCid) return;
+  const cid = openCid, conv = openConv || {}, target = convLang(), now = Date.now();
+  const p = { id: 'p' + now, from: 'admin', text, createdAt: now, pending: true };
+  cpending.push(p); cinput.value = ''; grow(); renderMsgs();
+  try {
+    let textVisitor = text;
+    if (target !== 'pt') {
+      const r = await D.translate(text, target, 'pt');
+      if (r.failed) toast('A tradução falhou; a mensagem foi enviada em português');
+      textVisitor = r.translation || text;
+    }
+    await D.addMessage(cid, { from: 'admin', text, textVisitor, visLang: target, createdAt: now });
+    cpending = cpending.filter(x => x !== p);
+    await D.saveConversation(cid, { updatedAt: Date.now(), lastText: text, lastFrom: 'admin', unreadAdmin: false, unreadVisitor: true });
+    // e-mail para o cliente se ele não estiver com o chat aberto
+    const away = Date.now() - (conv.visitorSeenAt || 0) > 60e3;
+    if (isEmail(conv.contact) && away && Date.now() - (conv.lastVisitorEmailAt || 0) > 10 * 60e3) {
+      D.saveConversation(cid, { lastVisitorEmailAt: Date.now() });
+      D.sendEmail({ to_email: conv.contact, to_name: conv.name, from_name: CONFIG.artistName,
+        subject: MAIL_SUBJ[target] || MAIL_SUBJ.en, message: textVisitor, link: chatLink(), cta: MAIL_CTA[target] || MAIL_CTA.en });
+    }
+  } catch (err) {
+    console.error(err); cpending = cpending.filter(x => x !== p); renderMsgs();
+    cinput.value = text; grow(); toast('Não foi possível enviar');
+  }
+};
+
+$('cevent').onclick = () => openEventForm({ client: openConv?.name || '', contact: openConv?.contact || '', conversationId: openCid });
+$('cmore').onclick = () => {
+  const c = openConv || {};
+  openSheet(`<h2>${esc(c.name || 'Visitante')}</h2>
+    ${c.contact ? `<div class="dl">${ICON.user}<div>${esc(c.contact)}<small>Contato informado</small></div></div>` : ''}
+    <div class="menu">
+      ${isPhone(c.contact) ? `<a class="btn block" target="_blank" rel="noopener" href="https://wa.me/${c.contact.replace(/\D/g, '')}">Abrir no WhatsApp</a>` : ''}
+      ${isEmail(c.contact) ? `<a class="btn block" href="mailto:${esc(c.contact)}">Enviar e-mail</a>` : ''}
+      ${canEdit() ? `<button class="btn block" id="mEvent">Criar evento na agenda</button>
+      <button class="btn block danger" id="mDel">Apagar conversa</button>` : ''}
+    </div>`);
+  if (!canEdit()) return;
+  $('mEvent').onclick = () => $('cevent').onclick();
+  $('mDel').onclick = async () => {
+    if (!confirmTwice($('mDel'))) return;
+    const id = openCid; closeSheet(); closeChat(); await D.deleteConversation(id); toast('Conversa apagada');
+  };
+};
+// confirmação sem pop-up: o primeiro toque pede confirmação
+function confirmTwice(btn) {
+  if (btn.dataset.armed) return true;
+  btn.dataset.armed = 1; btn.textContent = 'Toque de novo para confirmar';
+  setTimeout(() => { delete btn.dataset.armed; }, 4000);
+  return false;
+}
+
+/* ───── AGENDA ───── */
+function renderAgenda() {
+  const box = $('tab-agenda');
+  const today = todayStr();
+  const active = events.filter(e => e.status !== 'cancelado');
+  const mk = ymd(calCursor).slice(0, 7);
+  const monthEv = active.filter(e => e.date?.startsWith(mk));
+  const monthConf = monthEv.filter(e => e.status === 'confirmado' || e.status === 'concluido');
+  const monthVal = monthConf.reduce((s, e) => s + (+e.fee || 0), 0);
+  const monthLeft = monthConf.reduce((s, e) => s + payInfo(e).left, 0);
+  const byDay = {};
+  events.forEach(e => { (byDay[e.date] ||= []).push(e); });
+
+  // calendário
+  const start = new Date(calCursor); start.setDate(1 - start.getDay());
+  let cells = '';
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i);
+    if (i >= 35 && d.getMonth() !== calCursor.getMonth()) break;
+    const k = ymd(d), evs = byDay[k] || [];
+    cells += `<button data-day="${k}" class="${d.getMonth() !== calCursor.getMonth() ? 'out' : ''}${k === today ? ' today' : ''}${k === selDay ? ' sel' : ''}"><span>${d.getDate()}</span><span class="dots">${evs.slice(0, 3).map(e => `<i style="background:${STCOLOR[e.status] || 'var(--muted)'}"></i>`).join('')}</span></button>`;
+  }
+
+  // lista
+  let list = events.slice().sort((a, b) => (a.date + (a.start || '')).localeCompare(b.date + (b.start || '')));
+  let heading;
+  if (selDay) { list = list.filter(e => e.date === selDay); heading = fmt(parseYmd(selDay), { weekday: 'long', day: 'numeric', month: 'long' }); }
+  else if (showPast) { list = list.filter(e => e.date < today).reverse(); heading = 'Eventos passados'; }
+  else { list = list.filter(e => e.date >= today); heading = 'Próximos eventos'; }
+
+  let lastMonth = '', items = '';
+  for (const e of list) {
+    const d = parseYmd(e.date), mm = e.date.slice(0, 7);
+    if (!selDay && mm !== lastMonth) { if (items) items += '</div>'; items += `<div class="sec-h"><h2>${esc(fmt(d, { month: 'long', year: 'numeric' }))}</h2></div><div class="card list">`; lastMonth = mm; }
+    else if (selDay && !items) items += '<div class="card list">';
+    items += `<button class="item ev ${esc(e.status)}" data-ev="${esc(e.id)}">
+      <div class="date"><b>${d.getDate()}</b><small>${esc(fmt(d, { weekday: 'short' }).replace('.', ''))}</small></div>
+      <div class="grow">
+        <div class="t">${esc(e.title || e.type || 'Evento')}</div>
+        <div class="s">${esc([e.start && (e.start + (e.end ? '–' + e.end : '')), e.location].filter(Boolean).join(' · '))}</div>
+        <div class="l2" style="margin-top:6px"><span class="pill st-${esc(e.status)}">${STATUS[e.status] || ''}</span>${payLine(e)}</div>
+      </div>
+    </button>`;
+  }
+  if (items) items += '</div>';
+  if (!list.length) items = `<div class="card empty" style="margin-top:10px">${selDay ? 'Nenhum evento neste dia.' : showPast ? 'Nenhum evento passado.' : '<h3>Agenda livre</h3>Toque no + para adicionar um evento.'}</div>`;
+
+  box.innerHTML = `
+    <div class="summary">
+      <div class="card stat"><small>Eventos no mês</small><b>${monthEv.length}</b></div>
+      ${canMoney() ? `<div class="card stat"><small>Confirmado no mês</small><b>${money(monthVal)}</b>${monthLeft ? `<small class="sub">Falta receber ${money(monthLeft)}</small>` : monthVal ? '<small class="sub ok">Tudo recebido</small>' : ''}</div>`
+        : `<div class="card stat"><small>Confirmados no mês</small><b>${monthConf.length}</b><small class="sub" style="color:var(--muted)">Valores: ${MASK}</small></div>`}
+    </div>
+    <div class="card cal">
+      <div class="cal-h"><button class="icon-btn" id="prevM" aria-label="Mês anterior">${ICON.left}</button><b>${esc(fmt(calCursor, { month: 'long', year: 'numeric' }))}</b><button class="icon-btn" id="nextM" aria-label="Próximo mês">${ICON.right}</button></div>
+      <div class="cal-g">${['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map(w => `<div class="wd">${w}</div>`).join('')}${cells}</div>
+    </div>
+    <div class="sec-h" style="margin-top:4px"><h2 style="font-size:24px">${esc(heading)}</h2>
+      ${selDay ? `<button class="link" id="clearDay">Ver todos</button>` : `<button class="link" id="togglePast">${showPast ? 'Ver próximos' : 'Ver passados'}</button>`}</div>
+    ${items}`;
+  $('prevM').onclick = () => { calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() - 1, 1); renderAgenda(); };
+  $('nextM').onclick = () => { calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() + 1, 1); renderAgenda(); };
+  box.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { selDay = selDay === b.dataset.day ? null : b.dataset.day; renderAgenda(); });
+  $('clearDay') && ($('clearDay').onclick = () => { selDay = null; renderAgenda(); });
+  $('togglePast') && ($('togglePast').onclick = () => { showPast = !showPast; renderAgenda(); });
+  box.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => openEventDetail(b.dataset.ev));
+}
+
+const TYPES = ['Casamento', 'Cerimônia', 'Aniversário', 'Corporativo', 'Jantar / Restaurante', 'Outro'];
+function openEventForm(ev) {
+  const e = { status: 'consulta', type: 'Casamento', date: selDay || todayStr(), ...ev };
+  openSheet(`<h2>${e.id ? 'Editar evento' : 'Novo evento'}</h2>
+    <form id="evForm">
+      <div class="f"><label>Situação</label><div class="seg" id="seg">${Object.entries(STATUS).map(([k, v]) => `<button type="button" data-st="${k}" class="${e.status === k ? 'on' : ''}">${v.replace('Em negociação', 'Negociando')}</button>`).join('')}</div></div>
+      <div class="f2">
+        <div class="f"><label>Tipo</label><select name="type">${TYPES.map(t => `<option ${t === e.type ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+        <div class="f"><label>Data</label><input name="date" type="date" required value="${esc(e.date)}"></div>
+      </div>
+      <div id="clash"></div>
+      <div class="f"><label>Título</label><input name="title" placeholder="Ex.: Casamento Ana & Bruno" value="${esc(e.title || '')}"></div>
+      <div class="f2">
+        <div class="f"><label>Início</label><input name="start" type="time" value="${esc(e.start || '')}"></div>
+        <div class="f"><label>Fim</label><input name="end" type="time" value="${esc(e.end || '')}"></div>
+      </div>
+      <div class="f"><label>Local</label><input name="location" placeholder="Endereço ou nome do local" value="${esc(e.location || '')}"></div>
+      <div class="f2">
+        <div class="f"><label>Cliente</label><input name="client" value="${esc(e.client || '')}"></div>
+        <div class="f"><label>Contato</label><input name="contact" value="${esc(e.contact || '')}"></div>
+      </div>
+      <div class="pay">
+        <div class="pay-h"><b>Pagamento</b><span id="paySum"></span></div>
+        <div class="f"><label>Valor total (${esc(CONFIG.currency)})</label><input name="fee" type="number" inputmode="decimal" min="0" step="any" placeholder="0" value="${esc(e.fee ?? '')}"></div>
+        <div class="bar"><i id="payBar"></i></div>
+        <div id="payRows"></div>
+        <div class="row-btns"><button type="button" class="btn" id="addPay">＋ Parcela</button><button type="button" class="btn" id="payRest">Quitar restante</button></div>
+      </div>
+      <div class="f"><label>Observações</label><textarea name="notes" rows="3" placeholder="Repertório, traje, horário de chegada…">${esc(e.notes || '')}</textarea></div>
+      <button class="btn pri block" type="submit">Salvar</button>
+    </form>`);
+  let status = e.status;
+  $('seg').querySelectorAll('button').forEach(b => b.onclick = () => { status = b.dataset.st; $('seg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+  const form = $('evForm');
+  const checkClash = () => {
+    const d = form.date.value;
+    const same = events.filter(x => x.date === d && x.id !== e.id && x.status !== 'cancelado');
+    $('clash').innerHTML = same.length ? `<div class="warnbox">Atenção: já existe ${same.length > 1 ? same.length + ' eventos' : 'evento'} nesse dia: ${same.map(x => esc(x.title || x.type) + (x.start ? ' às ' + esc(x.start) : '')).join(', ')}.</div>` : '';
+  };
+  form.date.onchange = checkClash; checkClash();
+
+  // ── pagamentos: sinal + parcelas, cada uma com o dia em que foi paga ──
+  let pays = (Array.isArray(e.payments) && e.payments.length ? e.payments : [{ label: 'Sinal', amount: '', paid: false, date: '' }]).map(p => ({ ...p }));
+  const relabel = () => pays.forEach((p, i) => { if (!p.label || /^Parcela \d+$/.test(p.label)) p.label = i === 0 ? 'Sinal' : 'Parcela ' + (i + 1); });
+  const updateSum = () => {
+    const total = +form.fee.value || 0;
+    const paid = pays.filter(p => p.paid).reduce((s, p) => s + (+p.amount || 0), 0);
+    const left = Math.max(0, total - paid);
+    $('payBar').style.width = total ? Math.min(100, paid / total * 100) + '%' : '0';
+    $('payBar').classList.toggle('full', total > 0 && paid >= total);
+    $('paySum').innerHTML = !total ? '' : paid >= total ? '<span class="ok">Pago 100% ✓</span>' : `Pago ${money(paid)} · <b>falta ${money(left)}</b>`;
+    $('payRest').disabled = !(left > 0);
+  };
+  const renderPays = () => {
+    relabel();
+    $('payRows').innerHTML = pays.map((p, i) => `
+      <div class="prow${p.paid ? ' paid' : ''}">
+        <div class="prow-h"><span>${esc(p.label)}</span>${pays.length > 1 ? `<button type="button" class="px" data-rm="${i}" aria-label="Remover">✕</button>` : ''}</div>
+        <div class="prow-g">
+          <input name="pamount" type="number" inputmode="decimal" min="0" step="any" placeholder="Valor" data-amt="${i}" value="${esc(p.amount ?? '')}">
+          <label class="ptog"><input type="checkbox" data-paid="${i}" ${p.paid ? 'checked' : ''}><span>${p.paid ? 'Pago' : 'Pendente'}</span></label>
+          ${p.paid ? `<input name="pdate" type="date" data-date="${i}" value="${esc(p.date || todayStr())}" aria-label="Data do pagamento">` : '<span class="pwait">aguardando</span>'}
+        </div>
+      </div>`).join('');
+    $('payRows').querySelectorAll('[data-amt]').forEach(x => x.oninput = () => { pays[+x.dataset.amt].amount = x.value; updateSum(); });
+    $('payRows').querySelectorAll('[data-date]').forEach(x => x.onchange = () => { pays[+x.dataset.date].date = x.value; });
+    $('payRows').querySelectorAll('[data-paid]').forEach(x => x.onchange = () => { const p = pays[+x.dataset.paid]; p.paid = x.checked; p.date = x.checked ? (p.date || todayStr()) : ''; renderPays(); });
+    $('payRows').querySelectorAll('[data-rm]').forEach(x => x.onclick = () => { pays.splice(+x.dataset.rm, 1); renderPays(); });
+    updateSum();
+  };
+  const leftNow = () => Math.max(0, (+form.fee.value || 0) - pays.reduce((s, p) => s + (+p.amount || 0), 0));
+  $('addPay').onclick = () => { pays.push({ label: '', amount: leftNow() || '', paid: false, date: '' }); renderPays(); };
+  $('payRest').onclick = () => {
+    const total = +form.fee.value || 0, paid = pays.filter(p => p.paid).reduce((s, p) => s + (+p.amount || 0), 0);
+    const rest = Math.max(0, total - paid); if (!rest) return;
+    // reaproveita parcelas pendentes antes de criar uma nova
+    pays = pays.filter(p => p.paid);
+    pays.push({ label: 'Restante', amount: rest, paid: true, date: todayStr() });
+    renderPays();
+  };
+  form.fee.oninput = updateSum;
+  renderPays();
+  form.onsubmit = async ev2 => {
+    ev2.preventDefault();
+    const f = Object.fromEntries(new FormData(form));
+    const payments = pays.filter(p => +p.amount > 0).map(p => ({ label: p.label, amount: +p.amount, paid: !!p.paid, date: p.paid ? (p.date || todayStr()) : '' }));
+    const data = { ...e, ...f, status, payments, fee: f.fee === '' ? null : +f.fee };
+    delete data.depositPaid; delete data.pamount; delete data.pdate;
+    if (!data.title) data.title = data.type + (data.client ? ' — ' + data.client : '');
+    await D.saveEvent(data);
+    closeSheet(); toast('Evento salvo');
+    calCursor = firstOfMonth(parseYmd(data.date));
+    if (tab !== 'agenda' && !openCid) setTab('agenda'); else if (tab === 'agenda') renderAgenda();
+  };
+}
+
+function icsFor(e) {
+  const dt = (d, t) => d.replace(/-/g, '') + 'T' + (t || '00:00').replace(':', '') + '00';
+  const endT = e.end || (e.start ? pad((+e.start.slice(0, 2) + 1) % 24) + e.start.slice(2) : '');
+  const escI = s => String(s || '').replace(/([,;\\])/g, '\\$1').replace(/\n/g, '\\n');
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Sonata Strings//Agenda//PT', 'BEGIN:VEVENT',
+    'UID:' + e.id + '@sonata-strings', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z',
+    e.start ? 'DTSTART:' + dt(e.date, e.start) : 'DTSTART;VALUE=DATE:' + e.date.replace(/-/g, ''),
+    e.start ? 'DTEND:' + dt(e.date, endT) : '',
+    'SUMMARY:' + escI(e.title), 'LOCATION:' + escI(e.location), 'DESCRIPTION:' + escI([e.client, e.contact, e.notes].filter(Boolean).join('\n')),
+    'END:VEVENT', 'END:VCALENDAR'].filter(Boolean);
+  return lines.join('\r\n');
+}
+function gcalUrl(e) {
+  const dt = (t) => e.date.replace(/-/g, '') + (t ? 'T' + t.replace(':', '') + '00' : '');
+  const dates = e.start ? dt(e.start) + '/' + dt(e.end || e.start) : dt() + '/' + dt();
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(e.title || '') + '&dates=' + dates +
+    '&location=' + encodeURIComponent(e.location || '') + '&details=' + encodeURIComponent([e.client, e.contact, e.notes].filter(Boolean).join('\n'));
+}
+
+function openEventDetail(id) {
+  const e = events.find(x => x.id === id); if (!e) return;
+  const d = parseYmd(e.date);
+  const linked = e.conversationId && convs.find(c => c.id === e.conversationId);
+  openSheet(`<span class="pill st-${esc(e.status)}">${STATUS[e.status]}</span>
+    <h2 style="margin-top:8px">${esc(e.title || e.type)}</h2>
+    <div class="dl">
+      ${ICON.cal}<div>${esc(fmt(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}${e.start ? `<small>${esc(e.start)}${e.end ? ' – ' + esc(e.end) : ''}</small>` : ''}</div>
+      ${e.location ? `${ICON.pin}<div><a href="https://maps.apple.com/?q=${encodeURIComponent(e.location)}" target="_blank" rel="noopener" style="color:inherit">${esc(e.location)}</a><small>Toque para abrir no mapa</small></div>` : ''}
+      ${e.client || e.contact ? `${ICON.user}<div>${esc(e.client || '')}<small>${esc(e.contact || '')}</small></div>` : ''}
+      ${payDetail(e)}
+      ${e.notes ? `${ICON.note}<div style="white-space:pre-wrap">${esc(e.notes)}</div>` : ''}
+    </div>
+    <div class="row-btns" style="margin-bottom:8px">
+      <button class="btn" id="dIcs">${ICON.cal} iPhone</button>
+      <a class="btn" target="_blank" rel="noopener" href="${gcalUrl(e)}">${ICON.cal} Google</a>
+    </div>
+    ${linked ? `<button class="btn block" id="dChat" style="margin-bottom:8px">${ICON.chat} Abrir conversa com ${esc(linked.name || 'cliente')}</button>` : ''}
+    ${canEdit() ? '<div class="row-btns"><button class="btn pri" id="dEdit">Editar</button><button class="btn danger" id="dDel">Excluir</button></div>' : ''}`);
+  if (canEdit()) $('dEdit').onclick = () => openEventForm(e);
+  if (canEdit()) $('dDel').onclick = async () => { if (!confirmTwice($('dDel'))) return; await D.deleteEvent(e.id); closeSheet(); toast('Evento excluído'); };
+  $('dIcs').onclick = () => {
+    const blob = new Blob([icsFor(e)], { type: 'text/calendar' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = (e.title || 'evento').replace(/[^\w\- ]+/g, '') + '.ics';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  };
+  linked && ($('dChat').onclick = () => { closeSheet(); openChat(linked.id); });
+  document.querySelectorAll('[data-markpaid]').forEach(b => b.onclick = async () => {
+    const payments = (e.payments || []).map((p, i) => i === +b.dataset.markpaid ? { ...p, paid: true, date: todayStr() } : p);
+    await D.saveEvent({ ...e, payments }); toast('Pagamento registrado');
+    setTimeout(() => openEventDetail(e.id), 60);
+  });
+}
+
+/* ───── pagamentos ───── */
+function payInfo(e) {
+  // dono/admin: valores reais (coleção finance); consulta: só a situação (payState)
+  if (canMoney() && (e.fee != null || Array.isArray(e.payments))) {
+    const rows = Array.isArray(e.payments) ? e.payments : [];
+    const total = +e.fee || 0;
+    const paid = rows.filter(p => p.paid).reduce((t, p) => t + (+p.amount || 0), 0);
+    return { rows, total, paid, left: Math.max(0, total - paid), hasFee: total > 0, full: total > 0 && paid >= total, pct: total ? Math.min(100, paid / total * 100) : 0 };
+  }
+  const ps = e.payState || {};
+  return { rows: ps.rows || [], total: null, paid: null, left: 0, hasFee: !!ps.hasFee, full: !!ps.full, pct: ps.pct || 0 };
+}
+function payProgress(i) {
+  const n = i.rows.filter(r => r.paid).length;
+  if (i.full) return '<span class="ok">pago ✓</span>';
+  if (!n) return i.rows.length ? 'sinal pendente' : '';
+  if (canMoney()) return `falta <b>${money(i.left)}</b>`;
+  return n === 1 && i.rows[0]?.paid ? '<span class="ok">sinal pago</span>' : `parcialmente pago`;
+}
+function payLine(e) {
+  const i = payInfo(e);
+  if (!i.hasFee) return '';
+  const p = payProgress(i);
+  return `<span class="pline">${moneyV(i.total)}${p ? ' · ' + p : ''}</span>`;
+}
+function payDetail(e) {
+  const i = payInfo(e);
+  if (!i.hasFee && !i.rows.length) return '';
+  const fmtD = s => s ? fmt(parseYmd(s), { day: '2-digit', month: 'short' }).replace('.', '') : '';
+  return `${ICON.money}<div class="paybox">
+    <div class="pb-top"><b>${moneyV(i.total)}</b>${i.full ? '<span class="ok">Pago 100% ✓</span>' : canMoney() ? `<span>falta <b>${money(i.left)}</b></span>` : `<span>${Math.round(i.pct)}% pago</span>`}</div>
+    <div class="bar"><i class="${i.full ? 'full' : ''}" style="width:${i.pct}%"></i></div>
+    ${i.rows.map((p, n) => `<div class="pb-row${p.paid ? ' paid' : ''}"><span>${esc(p.label || 'Parcela')}</span><b>${moneyV(p.amount)}</b>${p.paid ? `<em>pago${p.date ? ' em ' + esc(fmtD(p.date)) : ''}</em>` : canEdit() ? `<button class="mini" data-markpaid="${n}">Marcar pago</button>` : '<em class="pend">pendente</em>'}</div>`).join('')}
+  </div>`;
+}
+
+function openChangePass() {
+  openSheet(`<h2>Trocar minha senha</h2>
+    <form id="cpForm">
+      <div class="f"><label>Senha atual</label><input name="cur" type="password" required autocomplete="current-password"></div>
+      <div class="f"><label>Nova senha (mínimo 6 caracteres)</label><input name="n1" type="password" minlength="6" required autocomplete="new-password"></div>
+      <div class="f"><label>Repita a nova senha</label><input name="n2" type="password" minlength="6" required autocomplete="new-password"></div>
+      <button class="btn pri block" type="submit">Salvar nova senha</button>
+    </form>`);
+  $('cpForm').onsubmit = async e => {
+    e.preventDefault(); const f = e.target;
+    if (f.n1.value !== f.n2.value) return toast('As senhas novas não são iguais');
+    try { await D.changePassword(f.cur.value, f.n1.value); closeSheet(); toast('Senha alterada'); }
+    catch (err) { toast(/wrong-password|invalid-credential/.test(err.code) ? 'Senha atual incorreta' : 'Não foi possível trocar: ' + (err.code || err.message)); }
+  };
+}
+
+/* ───── EQUIPE ───── */
+function teamCard() {
+  if (!canEdit()) return '';
+  const rows = [{ email: CONFIG.adminEmail, name: CONFIG.artistName, role: 'owner', active: true, owner: true }, ...team];
+  return `<div class="card set">
+    <h3>Equipe</h3>
+    <p>Pessoas que podem entrar no app. Administrador faz tudo; "Só consulta" vê agenda e conversas, mas não edita, não responde e vê os valores como ••••.</p>
+    <div class="card list team">${rows.map(m => `
+      <button class="item" ${m.owner ? 'disabled' : `data-member="${esc(m.email)}"`}>
+        ${avatar(m.name || m.email)}
+        <div class="grow"><div class="l1"><b>${esc(m.name || m.email)}</b></div><div class="l2"><span class="txt">@${esc(D.userName(m.email))}</span></div></div>
+        <span class="role r-${m.role}${m.active === false ? ' off' : ''}">${m.active === false ? 'Desativado' : ROLE[m.role]}</span>
+      </button>`).join('')}</div>
+    <button class="btn block" id="tAdd" style="margin-top:12px">＋ Adicionar pessoa</button>
+  </div>`;
+}
+const roleSeg = r => `<div class="seg seg2" id="rseg">
+  <button type="button" data-r="admin" class="${r === 'admin' ? 'on' : ''}">Administrador</button>
+  <button type="button" data-r="viewer" class="${r === 'viewer' ? 'on' : ''}">Só consulta</button></div>
+  <p class="rhelp" id="rhelp"></p>`;
+const RHELP = { admin: 'Vê e edita tudo: conversas, agenda, valores e equipe.', viewer: 'Só olha: vê agenda e conversas, valores aparecem como ••••. Não edita nem responde.' };
+function bindRoleSeg(get, set) {
+  const upd = () => { $('rseg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.r === get())); $('rhelp').textContent = RHELP[get()]; };
+  $('rseg').querySelectorAll('button').forEach(b => b.onclick = () => { set(b.dataset.r); upd(); });
+  upd();
+}
+function openAddMember() {
+  let r = 'viewer';
+  openSheet(`<h2>Adicionar pessoa</h2>
+    <form id="mForm">
+      <div class="f"><label>Nome</label><input name="name" required autocomplete="off"></div>
+      <div class="f"><label>Usuário (para entrar no app)</label><input name="email" type="text" required autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="ex.: ana"></div>
+      <div class="f"><label>Senha inicial (mínimo 6 caracteres)</label><div class="pw"><input name="pass" type="password" minlength="6" required autocomplete="new-password"><button type="button" class="link" id="pwT">mostrar</button></div></div>
+      <div class="f"><label>Perfil</label>${roleSeg(r)}</div>
+      <button class="btn pri block" type="submit">Criar acesso</button>
+      <p class="rhelp" style="margin-top:10px">Passe o usuário e a senha para a pessoa. Ela pode trocar a senha depois, em Ajustes ▸ Minha conta.</p>
+    </form>`);
+  bindRoleSeg(() => r, v => r = v);
+  const f = $('mForm');
+  $('pwT').onclick = () => { const t = f.pass.type === 'password'; f.pass.type = t ? 'text' : 'password'; $('pwT').textContent = t ? 'ocultar' : 'mostrar'; };
+  f.onsubmit = async ev => {
+    ev.preventDefault();
+    if (!D.validUser(f.email.value)) return toast('Usuário: só letras, números, ponto, - ou _ (2 a 30 caracteres)');
+    const email = D.loginEmail(f.email.value);
+    if (email === CONFIG.adminEmail) return toast('Esse usuário é do dono');
+    if (team.some(x => x.email === email)) return toast('Esse usuário já existe');
+    const btn = f.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Criando…';
+    try {
+      const res = await D.createLogin(email, f.pass.value);
+      await D.saveMember({ email, name: f.name.value.trim(), role: r, active: true, createdAt: Date.now(), createdBy: me?.email || '' });
+      closeSheet();
+      toast(res === 'exists' ? 'Acesso liberado. Esse usuário já tinha login e continua com a mesma senha.' : 'Acesso criado');
+    } catch (err) {
+      btn.disabled = false; btn.textContent = 'Criar acesso';
+      toast(/weak-password/.test(err.code) ? 'Senha fraca: use pelo menos 6 caracteres' : /invalid-email/.test(err.code) ? 'Usuário inválido' : 'Não foi possível criar: ' + (err.code || err.message));
+    }
+  };
+}
+function openMember(email) {
+  const m = team.find(x => x.email === email); if (!m) return;
+  let r = m.role === 'admin' ? 'admin' : 'viewer';
+  openSheet(`<h2>${esc(m.name || m.email)}</h2>
+    <div class="dl">${ICON.user}<div>@${esc(D.userName(m.email))}<small>${m.active === false ? 'Acesso desativado' : 'Acesso ativo'}</small></div></div>
+    <div class="f"><label>Perfil</label>${roleSeg(r)}</div>
+    <div class="menu">
+      <button class="btn block" id="mToggle">${m.active === false ? 'Reativar acesso' : 'Desativar acesso'}</button>
+      <button class="btn block danger" id="mRemove">Remover da equipe</button>
+    </div>`);
+  bindRoleSeg(() => r, async v => { r = v; await D.saveMember({ email: m.email, role: v }); toast('Perfil atualizado'); });
+  $('mToggle').onclick = async () => { await D.saveMember({ email: m.email, active: m.active === false }); closeSheet(); toast(m.active === false ? 'Acesso reativado' : 'Acesso desativado'); };
+  $('mRemove').onclick = async () => { if (!confirmTwice($('mRemove'))) return; await D.removeMember(m.email); closeSheet(); toast('Removido da equipe'); };
+}
+
+/* ───── AJUSTES ───── */
+async function pushState() {
+  if (!CONFIG.workerUrl) return 'Worker ainda não configurado.';
+  if (!('serviceWorker' in navigator) || !('PushManager' in window))
+    return isIOS && !standalone ? 'No iPhone, primeiro adicione este app à Tela de Início (Compartilhar ▸ Adicionar à Tela de Início) e abra por lá.' : 'Este navegador não suporta notificações.';
+  if (Notification.permission === 'denied') return 'Notificações bloqueadas. Libere nos Ajustes do iPhone ▸ Notificações.';
+  const reg = await navigator.serviceWorker.getRegistration();
+  const sub = reg && await reg.pushManager.getSubscription();
+  return sub ? 'on' : 'off';
+}
+async function renderAjustes() {
+  const box = $('tab-ajustes');
+  const ps = await pushState();
+  box.innerHTML = `
+    <div class="card set">
+      <h3>Seu link de atendimento</h3>
+      <p>Coloque este link no Instagram, no site e no cartão. Quem tocar cai direto no chat.</p>
+      <div class="url">${esc(chatLink())}</div>
+      <div class="row-btns"><button class="btn" id="sCopy">Copiar</button><button class="btn" id="sShare">Compartilhar</button><a class="btn" href="chat.html" target="_blank" rel="noopener">Abrir</a></div>
+    </div>
+    <div class="card set">
+      <h3>Notificações</h3>
+      <p>${ps === 'on' ? 'Ativadas neste aparelho. Você recebe um aviso a cada mensagem nova.' : ps === 'off' ? 'Receba um aviso no celular quando chegar mensagem nova.' : esc(ps)}</p>
+      <div class="row-btns">
+        ${ps === 'off' ? '<button class="btn pri" id="sPush">Ativar notificações</button>' : ''}
+        ${ps === 'on' ? '<button class="btn" id="sTest">Enviar teste</button>' : ''}
+      </div>
+    </div>
+    ${teamCard()}
+    <div class="card set">
+      <h3>Minha conta</h3>
+      <p>${D.DEMO ? 'Prévia: escolha abaixo como quer ver o app.' : `@${esc(D.userName(me?.email))} · ${ROLE[role]}`}</p>
+      ${D.DEMO ? `<div class="seg seg3" id="demoRole" style="margin-bottom:10px">${['owner', 'admin', 'viewer'].map(k => `<button type="button" data-dr="${k}" class="${role === k ? 'on' : ''}">${ROLE[k]}</button>`).join('')}</div>
+        <button class="btn block" id="sReset">Apagar dados da prévia</button>`
+      : `<div class="row-btns"><button class="btn" id="sPass">Trocar minha senha</button><button class="btn danger" id="sOut">Sair</button></div>`}
+    </div>`;
+  $('sCopy').onclick = copyLink;
+  $('sShare').onclick = () => navigator.share ? navigator.share({ title: CONFIG.artistName, url: chatLink() }).catch(() => {}) : copyLink();
+  $('sPush') && ($('sPush').onclick = enablePush);
+  $('sTest') && ($('sTest').onclick = async () => { try { await D.workerAdmin('/test'); toast('Teste enviado'); } catch (e) { toast('Falhou: ' + e.message); } });
+  $('sOut') && ($('sOut').onclick = async () => { await D.adminSignOut(); location.reload(); });
+  $('sPass') && ($('sPass').onclick = openChangePass);
+  $('tAdd') && ($('tAdd').onclick = openAddMember);
+  document.querySelectorAll('[data-member]').forEach(b => b.onclick = () => openMember(b.dataset.member));
+  document.querySelectorAll('[data-dr]').forEach(b => b.onclick = () => { try { localStorage.setItem('sonata_demo_role', b.dataset.dr); } catch {} location.reload(); });
+  $('sReset') && ($('sReset').onclick = () => { try { localStorage.removeItem('sonata_demo_v3'); localStorage.removeItem('sonata_demo_role'); localStorage.removeItem('sonata_demo_uid'); } catch {} location.reload(); });
+}
+function copyLink() { navigator.clipboard?.writeText(chatLink()).then(() => toast('Link copiado'), () => toast(chatLink())); }
+const b64uToU8 = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); s += '='.repeat((4 - s.length % 4) % 4); return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+async function enablePush() {
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') return toast('Permissão de notificação negada');
+    const reg = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready;
+    const { publicKey } = await fetch(CONFIG.workerUrl + '/vapid').then(r => r.json());
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToU8(publicKey) });
+    await D.workerAdmin('/subscribe', { subscription: sub.toJSON() });
+    toast('Notificações ativadas 🎻'); renderAjustes(); refreshPush();
+  } catch (e) { console.error(e); toast('Não foi possível ativar: ' + e.message); }
+}
+
+/* ───── folha ───── */
+function openSheet(html) {
+  $('sheet').innerHTML = '<div class="grab"></div><button class="icon-btn sheet-x" id="sheetX" aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>' + html;
+  $('sheetX').onclick = closeSheet;
+  $('sheet').scrollTop = 0;
+  $('sheetBg').classList.add('open'); $('sheet').classList.add('open');
+}
+function closeSheet() { $('sheetBg').classList.remove('open'); $('sheet').classList.remove('open'); }
+$('sheetBg').onclick = closeSheet;
+addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('sheet').classList.contains('open')) closeSheet(); else if (openCid) closeChat(); } });
+</script>
+</body>
+</html>

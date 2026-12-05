@@ -1,0 +1,86 @@
+/* ─────────────────────────────────────────────────────────────
+   TEMA — Sonata Strings (baseado no Instagram @sonatastrings_)
+   Preto profundo, dourado champanhe, brilho âmbar do violino
+   e as cordas douradas na diagonal.
+   Para mudar o visual do app inteiro, mexa só aqui.
+   ───────────────────────────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Jost:wght@300;400;500;600&display=swap');
+
+:root {
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-body: 'Jost', system-ui, -apple-system, sans-serif;
+
+  --bg: #0b0907;           /* preto quente */
+  --surface: #17130f;      /* cartões */
+  --surface-2: #221c16;    /* campos */
+  --ink: #f3ece0;          /* texto creme */
+  --muted: #a29482;
+  --line: #2f271f;
+
+  --gold: #d1ab62;         /* dourado champanhe (textos em destaque) */
+  --accent: #c9a35b;
+  --amber: #e0903f;        /* brilho do violino */
+  --brand: #a8551f;
+  --brand-ink: #fff6e8;
+  --varnish: linear-gradient(150deg, #c26a2a 0%, #8f4317 55%, #5c2709 100%);
+
+  --ebony: #050403;
+  --ebony-2: #1c130c;
+  --ebony-ink: #f3ece0;
+
+  --bubble-me: var(--varnish);
+  --bubble-me-ink: #fff6e8;
+  --bubble-them: #1b1611;
+  --bubble-them-ink: #f3ece0;
+
+  --ok: #7cbf8a;
+  --warn: #e3a54e;
+  --bad: #e07a6e;
+
+  --radius: 18px;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 10px 26px rgba(0, 0, 0, .35);
+  /* luz âmbar suave no topo, como nas fotos do violino */
+  --glow: radial-gradient(120% 60% at 85% -10%, rgba(224, 144, 63, .13), transparent 60%);
+  --staff: none;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--glow), var(--bg);
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+input, textarea, select { font-size: 16px; } /* evita o zoom do iPhone */
+input::placeholder, textarea::placeholder { color: #6f6356; }
+::selection { background: rgba(209, 171, 98, .35); }
+
+/* palavra em dourado, como "violino" e "casamento" nos posts */
+.gold { color: var(--gold); }
+
+/* logo: o "f" do violino */
+.fmark { display: inline-block; background: linear-gradient(180deg, #f0cf8a, #b98a3c); -webkit-mask: url('icons/mark.svg') center/contain no-repeat; mask: url('icons/mark.svg') center/contain no-repeat; }
+
+/* faixa preta com as cordas douradas na diagonal */
+.ebony {
+  background: radial-gradient(90% 120% at 90% 0%, var(--ebony-2), var(--ebony) 70%);
+  color: var(--ebony-ink);
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid rgba(209, 171, 98, .18);
+}
+.ebony::after {
+  content: ''; position: absolute; top: -40%; bottom: -40%; right: -10%; width: 60%; pointer-events: none;
+  background: repeating-linear-gradient(118deg, transparent 0 14px, rgba(209, 171, 98, .38) 14px 15px, transparent 15px 22px, rgba(209, 171, 98, .22) 22px 23px, transparent 23px 34px);
+  -webkit-mask: linear-gradient(100deg, transparent 0%, #000 55%, transparent 100%);
+  mask: linear-gradient(100deg, transparent 0%, #000 55%, transparent 100%);
+}
+.ebony > * { position: relative; z-index: 1; }

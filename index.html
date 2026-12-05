@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sonata Strings · Live Violin in Orlando</title>
+<meta name="description" content="Live violin for weddings, quinceañeras and exclusive events in Orlando, FL. Chat with us in English, Português or Español.">
+<meta property="og:title" content="Sonata Strings · Live Violin in Orlando">
+<meta property="og:description" content="Weddings, quinceañeras and exclusive events. Reserve your date.">
+<meta property="og:image" content="icons/og.png">
+<meta name="theme-color" content="#0b0907">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="theme.css">
+<style>
+/* VOICE occasion, elegant and calm
+   IDEA his own Instagram look: a dark stage lit by the amber glow of a violin, crossed by fine gold strings
+   PICTURE a large drawn violin in varnished amber, bow across it, beside the title
+   COLOUR warm black, champagne gold, amber varnish
+   TYPE Playfair Display + Jost
+   LAYOUT laptop: title left, violin right; phone: title, violin, button */
+html { scroll-behavior: smooth; }
+body { background: var(--bg); overflow-x: clip; }
+a { color: inherit; }
+.in { max-width: 1180px; margin: 0 auto; padding-left: max(5vw, 18px, env(safe-area-inset-left)); padding-right: max(5vw, 18px, env(safe-area-inset-right)); }
+
+/* navegação */
+nav.top { position: sticky; top: 0; z-index: 20; background: rgba(11, 9, 7, .82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid rgba(209, 171, 98, .14); padding-top: env(safe-area-inset-top); }
+nav.top .in { display: flex; align-items: center; gap: 14px; height: 64px; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-family: var(--font-display); font-size: 21px; font-weight: 600; white-space: nowrap; }
+.brand .fmark { width: 16px; height: 30px; }
+.links { display: flex; gap: 22px; margin-left: auto; font-size: 15px; }
+.links a { text-decoration: none; color: var(--muted); }
+.links a:hover { color: var(--ink); }
+.lang { display: flex; border: 1px solid rgba(209, 171, 98, .35); border-radius: 999px; padding: 2px; flex: none; }
+.lang button { border: 0; background: none; color: var(--muted); font-size: 12.5px; font-weight: 600; letter-spacing: .5px; padding: 5px 9px; border-radius: 999px; min-width: 34px; }
+.lang button.on { background: var(--gold); color: #120d08; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; border-radius: 999px; font-weight: 500; padding: 14px 26px; font-size: 16px; border: 1px solid transparent; white-space: nowrap; }
+.btn.pri { background: var(--varnish); color: var(--brand-ink); box-shadow: 0 10px 30px rgba(224, 144, 63, .25); }
+.btn.pri:hover { filter: brightness(1.08); }
+.btn.ghost { border-color: rgba(209, 171, 98, .45); color: var(--gold); }
+.btn.sm { padding: 9px 16px; font-size: 14px; }
+.btn svg { width: 18px; height: 18px; }
+
+/* abertura */
+.hero { position: relative; overflow: hidden; background: radial-gradient(70% 90% at 78% 40%, rgba(224, 144, 63, .22), transparent 62%), radial-gradient(120% 120% at 100% 0%, #1c130c, #0b0907 60%); }
+.hero::before { content: ''; position: absolute; inset: -20% -10% -20% 35%; pointer-events: none;
+  background: repeating-linear-gradient(118deg, transparent 0 34px, rgba(209, 171, 98, .22) 34px 35px, transparent 35px 52px, rgba(209, 171, 98, .12) 52px 53px, transparent 53px 80px);
+  -webkit-mask: linear-gradient(100deg, transparent 0%, #000 45%, transparent 95%); mask: linear-gradient(100deg, transparent 0%, #000 45%, transparent 95%); }
+.hero .in { position: relative; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); align-items: center; gap: 24px; min-height: min(calc(100svh - 64px), 760px); padding-block: 48px 56px; }
+.kicker { color: var(--gold); font-size: 15px; margin: 0 0 18px; display: flex; align-items: center; gap: 10px; }
+.kicker::before { content: ''; width: 28px; height: 1px; background: var(--gold); }
+.hero h1 { font-family: var(--font-display); font-weight: 500; font-size: clamp(40px, 6.2vw, 76px); line-height: 1.04; letter-spacing: -.02em; margin: 0; }
+.hero p.lead { font-size: clamp(17px, 1.6vw, 20px); color: rgba(243, 236, 224, .78); max-width: 34ch; margin: 22px 0 32px; line-height: 1.5; }
+.ctas { display: flex; flex-wrap: wrap; gap: 12px; }
+.art { position: relative; height: min(68vh, 600px); grid-column: 2; grid-row: 1 / span 2; }
+.hero .act { align-self: start; }
+.hero .copy { align-self: end; }
+.art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tri { display: flex; gap: 8px; margin-top: 28px; flex-wrap: wrap; }
+.tri span { font-size: 13px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; }
+
+/* faixas */
+section { padding-block: clamp(56px, 8vw, 104px); }
+.eyebrow { color: var(--gold); font-size: 15px; margin: 0 0 10px; }
+h2 { font-family: var(--font-display); font-weight: 500; font-size: clamp(32px, 4.2vw, 50px); line-height: 1.08; letter-spacing: -.015em; margin: 0 0 16px; }
+.sub { color: var(--muted); font-size: 17px; max-width: 56ch; margin: 0; }
+
+.services { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; margin-top: 40px; }
+.svc { grid-column: span 2; background: linear-gradient(180deg, #17120e, #120e0b); border: 1px solid var(--line); border-radius: 20px; padding: 26px 24px; position: relative; overflow: hidden; }
+.svc:nth-child(1), .svc:nth-child(2) { grid-column: span 3; }
+.svc .ico { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: var(--gold); border: 1px solid rgba(209, 171, 98, .35); margin-bottom: 18px; }
+.svc .ico svg { width: 22px; height: 22px; }
+.svc h3 { font-family: var(--font-display); font-weight: 500; font-size: 24px; margin: 0 0 8px; }
+.svc p { color: var(--muted); margin: 0; font-size: 15.5px; }
+
+.about { background: radial-gradient(60% 80% at 0% 50%, rgba(224, 144, 63, .12), transparent 70%); border-block: 1px solid rgba(209, 171, 98, .12); }
+.about .in { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(28px, 5vw, 72px); align-items: center; }
+.portrait { aspect-ratio: 4 / 5; border-radius: 24px; overflow: hidden; position: relative; background: radial-gradient(80% 70% at 60% 35%, #5a2a0e, #1a0f08 70%); border: 1px solid rgba(209, 171, 98, .25); }
+.portrait img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.portrait .ph { position: absolute; inset: 0; display: grid; place-items: center; }
+.portrait .ph .fmark { width: 30%; height: 60%; opacity: .9; }
+.big10 { font-family: var(--font-display); font-size: clamp(64px, 9vw, 120px); line-height: .9; color: var(--gold); margin: 0 0 6px; }
+.about blockquote { font-family: var(--font-display); font-style: italic; font-size: clamp(22px, 2.4vw, 28px); line-height: 1.3; margin: 22px 0 0; padding-left: 18px; border-left: 2px solid var(--gold); }
+
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 40px; counter-reset: s; }
+.step { padding: 28px 24px; border-top: 1px solid rgba(209, 171, 98, .35); }
+.step b { font-family: var(--font-display); font-size: 44px; color: var(--gold); font-weight: 500; display: block; line-height: 1; margin-bottom: 14px; }
+.step h3 { font-size: 19px; font-weight: 600; margin: 0 0 6px; }
+.step p { color: var(--muted); margin: 0; }
+
+.ig-head { display: flex; align-items: end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.ig-box { margin-top: 32px; }
+.ig-fallback { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.ig-fallback a { aspect-ratio: 4 / 5; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); display: grid; place-items: center; text-decoration: none; color: var(--muted); font-size: 13px; position: relative;
+  background: radial-gradient(90% 80% at 70% 30%, rgba(224, 144, 63, .3), transparent 65%), #120e0b; }
+.ig-fallback a::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(118deg, transparent 0 22px, rgba(209, 171, 98, .16) 22px 23px, transparent 23px 40px); }
+.ig-fallback a span { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 10px; }
+.ig-fallback svg { width: 26px; height: 26px; color: var(--gold); }
+
+.final { text-align: center; background: radial-gradient(60% 90% at 50% 100%, rgba(224, 144, 63, .22), transparent 70%); }
+.final h2 { max-width: 18ch; margin-inline: auto; }
+.final .sub { margin: 0 auto 30px; }
+footer { border-top: 1px solid var(--line); padding-block: 28px calc(env(safe-area-inset-bottom) + 28px); color: var(--muted); font-size: 14px; }
+footer .in { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: center; }
+footer nav { display: flex; gap: 18px; }
+footer a { text-decoration: none; }
+footer a:hover { color: var(--gold); }
+
+/* botão fixo no celular */
+.dock { display: none; }
+
+@media (max-width: 900px) {
+  .links { display: none; }
+  .lang { margin-left: auto; }
+  nav.top .btn.sm { display: none; }
+  .hero .in { grid-template-columns: minmax(0, 1fr); min-height: 0; padding-block: 28px 40px; gap: 0; }
+  .art { height: 300px; order: 2; margin: 8px -10px 0; grid-column: auto; grid-row: auto; }
+  .hero .copy { order: 1; }
+  .hero .act { order: 3; }
+  .hero p.lead { margin-bottom: 0; }
+  .services { grid-template-columns: minmax(0, 1fr); }
+  .svc, .svc:nth-child(1), .svc:nth-child(2) { grid-column: auto; }
+  .about .in { grid-template-columns: minmax(0, 1fr); }
+  .portrait { max-height: 420px; aspect-ratio: auto; height: 380px; }
+  .steps { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .ig-fallback { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dock { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; padding: 10px 16px calc(env(safe-area-inset-bottom) + 10px); background: linear-gradient(transparent, rgba(11, 9, 7, .95) 30%); }
+  .dock .btn { width: 100%; }
+  footer { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bowline { animation: bow 7s ease-in-out infinite alternate; transform-origin: center; }
+  @keyframes bow { from { transform: translate(-14px, 8px); } to { transform: translate(14px, -8px); } }
+}
+</style>
+</head>
+<body>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="#top"><span class="fmark" aria-hidden="true"></span><span>Sonata <span class="gold">Strings</span></span></a>
+  <div class="links"><a href="#services" data-t="navServices"></a><a href="#about" data-t="navAbout"></a><a href="#instagram">Instagram</a></div>
+  <div class="lang" role="group" aria-label="Language">
+    <button data-lang="en">EN</button><button data-lang="pt">PT</button><button data-lang="es">ES</button>
+  </div>
+  <a class="btn pri sm book" href="chat.html" data-t="book"></a>
+</div></nav>
+
+<header class="hero" id="top"><div class="in">
+  <div class="copy">
+    <p class="kicker" data-t="kicker"></p>
+    <h1 data-t="h1" data-html></h1>
+    <p class="lead" data-t="lead"></p>
+  </div>
+  <div class="art" aria-hidden="true">
+    <svg viewBox="0 0 400 520" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <radialGradient id="body" cx="42%" cy="38%" r="70%"><stop offset="0" stop-color="#e3923f"/><stop offset=".45" stop-color="#b3591f"/><stop offset=".85" stop-color="#6a2c0c"/><stop offset="1" stop-color="#3a1806"/></radialGradient>
+        <linearGradient id="neck" x1="0" x2="1"><stop offset="0" stop-color="#1a1410"/><stop offset=".5" stop-color="#3a2f27"/><stop offset="1" stop-color="#120e0b"/></linearGradient>
+        <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3d595"/><stop offset="1" stop-color="#b8893b"/></linearGradient>
+        <linearGradient id="bow" x1="0" x2="1"><stop offset="0" stop-color="#5c2709"/><stop offset=".5" stop-color="#9a4c1c"/><stop offset="1" stop-color="#3a1806"/></linearGradient>
+        <radialGradient id="glow" cx="50%" cy="55%" r="50%"><stop offset="0" stop-color="#e0903f" stop-opacity=".45"/><stop offset="1" stop-color="#e0903f" stop-opacity="0"/></radialGradient>
+        <filter id="soft"><feGaussianBlur stdDeviation="6"/></filter>
+      </defs>
+      <ellipse cx="200" cy="300" rx="200" ry="230" fill="url(#glow)"/>
+      <g transform="rotate(-24 200 270)">
+        <!-- corpo -->
+        <ellipse cx="203" cy="440" rx="120" ry="16" fill="#000" opacity=".45" filter="url(#soft)"/>
+        <path d="M200 150 C 150 150, 112 170, 112 215 C 112 245, 140 255, 140 285 C 140 305, 98 318, 98 372 C 98 430, 145 460, 200 460 C 255 460, 302 430, 302 372 C 302 318, 260 305, 260 285 C 260 255, 288 245, 288 215 C 288 170, 250 150, 200 150 Z" fill="url(#body)" stroke="#2a1205" stroke-width="3"/>
+        <path d="M200 160 C 156 160, 123 178, 123 216 C 123 242, 150 254, 150 285 C 150 309, 110 322, 110 372 C 110 424, 152 450, 200 450" fill="none" stroke="#f0b067" stroke-opacity=".35" stroke-width="2"/>
+        <!-- f-holes -->
+        <g fill="#140904">
+          <path d="M160 300 c -6 12, -4 24, 0 34 c 4 10, 6 22, -2 34 l 3 2 c 9 -12, 7 -26, 3 -36 c -4 -10, -6 -22, 0 -33 z"/><circle cx="162" cy="298" r="4.5"/><circle cx="159" cy="370" r="4.5"/>
+          <path d="M240 300 c 6 12, 4 24, 0 34 c -4 10, -6 22, 2 34 l -3 2 c -9 -12, -7 -26, -3 -36 c 4 -10, 6 -22, 0 -33 z"/><circle cx="238" cy="298" r="4.5"/><circle cx="241" cy="370" r="4.5"/>
+        </g>
+        <!-- espelho, cavalete, estandarte -->
+        <path d="M191 40 h18 l6 300 h-30 z" fill="url(#neck)"/>
+        <rect x="176" y="338" width="48" height="8" rx="2" fill="#d9b884"/>
+        <path d="M186 392 h28 l-4 58 h-20 z" fill="#1a1410"/>
+        <!-- voluta -->
+        <path d="M190 40 c -16 -4, -20 -30, -2 -36 c 14 -4, 24 8, 18 18 c -4 6, -12 4, -12 -2" fill="none" stroke="#7a3612" stroke-width="10" stroke-linecap="round"/>
+        <!-- cordas -->
+        <g stroke="url(#gold)" stroke-width="1.2"><line x1="194" y1="44" x2="191" y2="392"/><line x1="198.5" y1="44" x2="197" y2="392"/><line x1="203" y1="44" x2="203" y2="392"/><line x1="207.5" y1="44" x2="209" y2="392"/></g>
+      </g>
+      <!-- arco -->
+      <g class="bowline">
+        <line x1="20" y1="150" x2="390" y2="420" stroke="url(#bow)" stroke-width="7" stroke-linecap="round"/>
+        <line x1="26" y1="160" x2="384" y2="428" stroke="#efe3c8" stroke-opacity=".75" stroke-width="2"/>
+        <rect x="356" y="400" width="26" height="14" rx="3" fill="#1a1410" transform="rotate(36 369 407)"/>
+      </g>
+    </svg>
+  </div>
+  <div class="act">
+    <div class="ctas"><a class="btn pri book" href="chat.html" data-t="book"></a><a class="btn ghost" id="igBtn" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg><span data-t="seeIg"></span></a></div>
+    <div class="tri"><span data-t="tri1"></span><span data-t="tri2"></span><span>English · Português · Español</span></div>
+  </div>
+</div></header>
+
+<section id="services"><div class="in">
+  <p class="eyebrow" data-t="svcEyebrow"></p>
+  <h2 data-t="svcTitle" data-html></h2>
+  <p class="sub" data-t="svcSub"></p>
+  <div class="services" id="services-grid"></div>
+</div></section>
+
+<section class="about" id="about"><div class="in">
+  <div class="portrait" id="portrait"><div class="ph"><span class="fmark"></span></div></div>
+  <div>
+    <p class="eyebrow" data-t="aboutEyebrow"></p>
+    <p class="big10">10</p>
+    <h2 data-t="aboutTitle"></h2>
+    <p class="sub" data-t="aboutText"></p>
+    <blockquote data-t="quote"></blockquote>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <p class="eyebrow" data-t="howEyebrow"></p>
+  <h2 data-t="howTitle"></h2>
+  <div class="steps" id="steps"></div>
+</div></section>
+
+<section id="instagram" style="padding-top:0"><div class="in">
+  <div class="ig-head">
+    <div><p class="eyebrow">Instagram</p><h2 id="igHandle" style="margin:0"></h2></div>
+    <a class="btn ghost" id="igBtn2" target="_blank" rel="noopener" data-t="follow"></a>
+  </div>
+  <div class="ig-box" id="igBox"></div>
+</div></section>
+
+<section class="final"><div class="in">
+  <h2 data-t="finalTitle" data-html></h2>
+  <p class="sub" data-t="finalSub"></p>
+  <a class="btn pri book" href="chat.html" data-t="book"></a>
+</div></section>
+
+<footer><div class="in">
+  <span>© <span id="yr"></span> Sonata Strings · <span id="city"></span></span>
+  <nav><a id="fIg" target="_blank" rel="noopener">Instagram</a><a id="fWa" target="_blank" rel="noopener" hidden>WhatsApp</a><a class="book" href="chat.html" data-t="chat"></a></nav>
+</div></footer>
+
+<div class="dock"><a class="btn pri book" href="chat.html" data-t="book"></a></div>
+
+<script type="module">
+import { CONFIG } from './config.js';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const ICONS = {
+  ring: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="15" r="6"/><path d="M9 4h6l-1.5 3h-3z"/></svg>',
+  crown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/></svg>',
+  glass: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M7 3h10l-1 7a4 4 0 0 1-8 0zM12 14v7M8 21h8"/></svg>',
+  dinner: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 3v8M3 3v4a2 2 0 0 0 4 0V3M5 11v10M17 3c-2 2-3 5-3 8h3v10"/></svg>',
+  cake: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 21V12h16v9zM4 16c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 4 0M12 12V8M12 5.5c-.8-.8-.8-2 0-3 .8 1 .8 2.2 0 3z"/></svg>'
+};
+
+const T = {
+  en: {
+    navServices: 'Services', navAbout: 'About', book: 'Reserve your date', chat: 'Chat with us', seeIg: 'See on Instagram', follow: 'Follow on Instagram',
+    kicker: 'Violinist in Orlando, FL',
+    h1: 'Turning emotions into <span class="gold">melodies</span>',
+    lead: 'Live violin for weddings, quinceañeras and exclusive events. The soundtrack your guests will remember.',
+    tri1: '10 years of experience', tri2: 'Weddings · Debutantes · Events',
+    svcEyebrow: 'Services', svcTitle: 'Music for every <span class="gold">moment</span>', svcSub: 'From the walk down the aisle to the last toast, the repertoire is chosen with you.',
+    svc: [['ring', 'Weddings', 'Bridal entrance, vows, recessional and cocktail hour, with the songs that tell your story.'],
+          ['crown', 'Quinceañeras & debutantes', 'Grand entrance, waltz and special moments for a once-in-a-lifetime celebration.'],
+          ['glass', 'Corporate & gala events', 'Elegant background music for receptions, launches and award nights.'],
+          ['dinner', 'Dinners', 'Intimate, refined atmosphere for restaurants, proposals and private dinners.'],
+          ['cake', 'Birthdays & celebrations', 'A surprise performance that turns any party into a memory.']],
+    aboutEyebrow: 'About', aboutTitle: 'years creating unforgettable soundtracks',
+    aboutText: 'Sonata Strings is live violin for people who want their celebration to feel like a movie. Classical pieces, pop and Latin hits, arranged for the moment you are living.',
+    quote: '“Transforming emotions into melodies.”',
+    howEyebrow: 'How it works', howTitle: 'Booking is simple',
+    steps: [['Send a message', 'Tell us the date, the venue and what you are celebrating, in English, Português or Español.'],
+            ['Plan the repertoire', 'We choose the songs together for each moment of the event.'],
+            ['Enjoy the music', 'On the day, the violin takes care of the emotion. You just live it.']],
+    igFallback: 'Open on Instagram',
+    finalTitle: 'Let’s make your day <span class="gold">unforgettable</span>', finalSub: 'Check availability for your date. We usually reply within minutes.'
+  },
+  pt: {
+    navServices: 'Serviços', navAbout: 'Sobre', book: 'Reserve sua data', chat: 'Fale conosco', seeIg: 'Ver no Instagram', follow: 'Seguir no Instagram',
+    kicker: 'Violinista em Orlando, FL',
+    h1: 'Transformando emoções em <span class="gold">melodias</span>',
+    lead: 'Violino ao vivo para casamentos, debutantes e eventos exclusivos. A trilha sonora que seus convidados vão lembrar.',
+    tri1: '10 anos de experiência', tri2: 'Casamentos · Debutantes · Eventos',
+    svcEyebrow: 'Serviços', svcTitle: 'Música para cada <span class="gold">momento</span>', svcSub: 'Da entrada da noiva ao último brinde, o repertório é escolhido junto com você.',
+    svc: [['ring', 'Casamentos', 'Entrada da noiva, votos, saída dos noivos e coquetel, com as músicas que contam a história de vocês.'],
+          ['crown', 'Debutantes e quinceañeras', 'Entrada, valsa e momentos especiais para uma festa que só acontece uma vez.'],
+          ['glass', 'Eventos corporativos e de gala', 'Música elegante para recepções, lançamentos e premiações.'],
+          ['dinner', 'Jantares', 'Clima íntimo e sofisticado para restaurantes, pedidos de casamento e jantares privados.'],
+          ['cake', 'Aniversários e comemorações', 'Uma apresentação surpresa que transforma qualquer festa em lembrança.']],
+    aboutEyebrow: 'Sobre', aboutTitle: 'anos criando trilhas sonoras inesquecíveis',
+    aboutText: 'Sonata Strings é violino ao vivo para quem quer que a comemoração pareça cena de filme. Clássicos, pop e sucessos latinos, arranjados para o momento que você está vivendo.',
+    quote: '“Transformando emoções em melodias.”',
+    howEyebrow: 'Como funciona', howTitle: 'Reservar é simples',
+    steps: [['Mande uma mensagem', 'Conte a data, o local e o que vai ser comemorado, em português, inglês ou espanhol.'],
+            ['Monte o repertório', 'Escolhemos juntos as músicas para cada momento do evento.'],
+            ['Aproveite a música', 'No dia, o violino cuida da emoção. Você só vive o momento.']],
+    igFallback: 'Abrir no Instagram',
+    finalTitle: 'Vamos tornar o seu dia <span class="gold">inesquecível</span>', finalSub: 'Consulte a disponibilidade para a sua data. Normalmente respondemos em poucos minutos.'
+  },
+  es: {
+    navServices: 'Servicios', navAbout: 'Sobre mí', book: 'Reserva tu fecha', chat: 'Escríbenos', seeIg: 'Ver en Instagram', follow: 'Seguir en Instagram',
+    kicker: 'Violinista en Orlando, FL',
+    h1: 'Transformando emociones en <span class="gold">melodías</span>',
+    lead: 'Violín en vivo para bodas, quinceañeras y eventos exclusivos. La banda sonora que tus invitados van a recordar.',
+    tri1: '10 años de experiencia', tri2: 'Bodas · Quinceañeras · Eventos',
+    svcEyebrow: 'Servicios', svcTitle: 'Música para cada <span class="gold">momento</span>', svcSub: 'Desde la entrada de la novia hasta el último brindis, el repertorio se elige contigo.',
+    svc: [['ring', 'Bodas', 'Entrada de la novia, votos, salida de los novios y cóctel, con las canciones que cuentan su historia.'],
+          ['crown', 'Quinceañeras', 'Entrada, vals y momentos especiales para una fiesta única en la vida.'],
+          ['glass', 'Eventos corporativos y de gala', 'Música elegante para recepciones, lanzamientos y premiaciones.'],
+          ['dinner', 'Cenas', 'Ambiente íntimo y sofisticado para restaurantes, propuestas de matrimonio y cenas privadas.'],
+          ['cake', 'Cumpleaños y celebraciones', 'Una presentación sorpresa que convierte cualquier fiesta en un recuerdo.']],
+    aboutEyebrow: 'Sobre mí', aboutTitle: 'años creando bandas sonoras inolvidables',
+    aboutText: 'Sonata Strings es violín en vivo para quienes quieren que su celebración parezca una escena de película. Clásicos, pop y éxitos latinos, arreglados para el momento que estás viviendo.',
+    quote: '“Transformando emociones en melodías.”',
+    howEyebrow: 'Cómo funciona', howTitle: 'Reservar es simple',
+    steps: [['Envía un mensaje', 'Cuéntanos la fecha, el lugar y qué celebras, en español, inglés o portugués.'],
+            ['Arma el repertorio', 'Elegimos juntos las canciones para cada momento del evento.'],
+            ['Disfruta la música', 'Ese día, el violín se encarga de la emoción. Tú solo vívelo.']],
+    igFallback: 'Abrir en Instagram',
+    finalTitle: 'Hagamos tu día <span class="gold">inolvidable</span>', finalSub: 'Consulta la disponibilidad para tu fecha. Normalmente respondemos en pocos minutos.'
+  }
+};
+
+const igUrl = 'https://www.instagram.com/' + (CONFIG.instagram || '');
+let lang = (() => {
+  const q = new URLSearchParams(location.search).get('lang');
+  let saved; try { saved = localStorage.getItem('ss_site_lang'); } catch {}
+  // abre sempre em inglês; só muda se a pessoa escolher outro idioma
+  return [q, saved].find(l => T[l]) || 'en';
+})();
+
+function apply() {
+  const t = T[lang];
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach(el => { const v = t[el.dataset.t]; if (v == null) return; el.hasAttribute('data-html') ? el.innerHTML = v : el.textContent = v; });
+  document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
+  document.querySelectorAll('a.book').forEach(a => a.href = 'chat.html?lang=' + lang);
+  $('services-grid').innerHTML = t.svc.map(([i, h, p]) => `<article class="svc"><div class="ico">${ICONS[i]}</div><h3>${esc(h)}</h3><p>${esc(p)}</p></article>`).join('');
+  $('steps').innerHTML = t.steps.map(([h, p], n) => `<div class="step"><b>0${n + 1}</b><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join('');
+  const fb = $('igBox').querySelector('.ig-fallback');
+  if (fb) fb.querySelectorAll('em').forEach(e => e.textContent = t.igFallback);
+}
+document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { lang = b.dataset.lang; try { localStorage.setItem('ss_site_lang', lang); } catch {} apply(); });
+
+// links fixos
+['igBtn', 'igBtn2', 'fIg'].forEach(id => $(id).href = igUrl);
+$('igHandle').textContent = '@' + (CONFIG.instagram || '');
+$('yr').textContent = new Date().getFullYear();
+$('city').textContent = CONFIG.city || '';
+if (CONFIG.whatsapp) { $('fWa').href = 'https://wa.me/' + CONFIG.whatsapp.replace(/\D/g, ''); $('fWa').hidden = false; }
+if (CONFIG.portraitPhoto) $('portrait').innerHTML = `<img src="${esc(CONFIG.portraitPhoto)}" alt="Sonata Strings">`;
+
+// carrossel do Instagram (Behold). Sem Feed ID, mostra cartões que levam ao perfil.
+if (CONFIG.beholdFeedId) {
+  $('igBox').innerHTML = `<behold-widget feed-id="${esc(CONFIG.beholdFeedId)}"></behold-widget>`;
+  const s = document.createElement('script'); s.type = 'module'; s.src = 'https://w.behold.so/widget.js'; document.head.append(s);
+} else {
+  const ig = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>';
+  $('igBox').innerHTML = `<div class="ig-fallback">${Array.from({ length: 4 }, () => `<a href="${igUrl}" target="_blank" rel="noopener"><span>${ig}<em></em></span></a>`).join('')}</div>`;
+}
+apply();
+</script>
+</body>
+</html>

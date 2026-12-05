@@ -1,0 +1,54 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ▸ Login do MÚSICO (o dono do app): usuário "sonata" vira "sonata@sonata.invalid".
+    //   Se mudar ownerUser no config.js, mude aqui também. O dono nunca pode ser removido pelo app.
+    function ownerEmail() { return 'sonata@sonata.invalid'; }
+
+    function signedWithEmail() {
+      return request.auth != null && request.auth.token.email is string;
+    }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function isOwner() { return signedWithEmail() && myEmail() == ownerEmail(); }
+    function memberDoc() { return /databases/$(database)/documents/team/$(myEmail()); }
+    function isTeam() {
+      return signedWithEmail() && exists(memberDoc()) && get(memberDoc()).data.active == true;
+    }
+    function isAdmin()  { return isOwner() || (isTeam() && get(memberDoc()).data.role == 'admin'); }
+    function isMember() { return isOwner() || isTeam(); }
+    function isVisitor(cid) { return request.auth != null && request.auth.uid == cid; }
+
+    // Conversas: a equipe lê; só admin responde/apaga; o visitante mexe só na dele
+    match /conversations/{cid} {
+      allow read: if isMember() || isVisitor(cid);
+      allow write: if isAdmin();
+      allow create, update: if isVisitor(cid);
+
+      match /messages/{mid} {
+        allow read: if isMember() || isVisitor(cid);
+        allow write: if isAdmin();
+        allow create: if isVisitor(cid) && request.resource.data.from == 'visitor';
+        allow update: if isVisitor(cid) && resource.data.from == 'visitor';
+      }
+    }
+
+    // Agenda: a equipe toda vê; só admin edita
+    match /events/{id} {
+      allow read: if isMember();
+      allow write: if isAdmin();
+    }
+
+    // Valores (total e parcelas): SÓ admin lê e escreve.
+    // Quem é "só consulta" nem recebe esses dados no celular.
+    match /finance/{id} {
+      allow read, write: if isAdmin();
+    }
+
+    // Equipe: cada um lê o próprio cadastro; admin gerencia
+    match /team/{email} {
+      allow read: if isAdmin() || (signedWithEmail() && myEmail() == email);
+      allow write: if isAdmin();
+    }
+  }
+}

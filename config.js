@@ -1,0 +1,51 @@
+// ─────────────────────────────────────────────────────────────
+//  Sonata Strings — configuração
+//  Tudo que muda de um cliente para outro fica AQUI.
+//  Enquanto firebase.apiKey estiver vazio, o app roda em
+//  MODO DEMONSTRAÇÃO (dados só neste navegador).
+// ─────────────────────────────────────────────────────────────
+export const CONFIG = {
+  artistName: 'Sonata Strings',
+  tagline: 'Violino para casamentos e eventos',
+
+  // Login do app é por NOME DE USUÁRIO (sem e-mail).
+  // Usuário do dono (o músico). Ninguém consegue tirar o acesso dele pelo app.
+  ownerUser: 'sonata',
+  // Por dentro, o Firebase guarda o usuário como "usuario@sonata.invalid"
+  // (domínio que não existe de propósito; nenhum e-mail é enviado).
+  loginDomain: 'sonata.invalid',
+  // E-mail que recebe aviso de mensagem nova
+  notifyEmail: '',
+  // WhatsApp do músico, só números com código do país (ex.: 14075551234)
+  whatsapp: '',
+  website: 'https://salesviolinista.com',
+  instagram: 'sonatastrings_',
+  city: 'Orlando, FL',
+
+  // Carrossel do Instagram no site (behold.so ▸ crie um feed ▸ copie o Feed ID)
+  beholdFeedId: '',
+  // Foto do músico na seção "Sobre" do site (ex.: 'img/retrato.jpg')
+  portraitPhoto: '',
+
+  // Moeda da agenda
+  currency: 'USD',
+
+  // Worker do Cloudflare (tradução + push), sem barra no final
+  // ex.: 'https://sonata-chat.piefection.workers.dev'
+  workerUrl: '',
+
+  // Firebase ▸ Configurações do projeto ▸ Seus apps ▸ Web
+  firebase: {
+    apiKey: '',
+    authDomain: '',
+    projectId: '',
+    appId: ''
+  },
+
+  // EmailJS (opcional)
+  emailjs: {
+    serviceId: '',
+    templateId: '',
+    publicKey: ''
+  }
+};

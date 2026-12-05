@@ -1,0 +1,103 @@
+# Sonata Strings: chat e agenda
+
+- **`index.html`**: o site (inglês, português e espanhol). O botão "Reserve sua data" abre o chat.
+- **`chat.html`**: o chat público. O cliente escreve no idioma dele e recebe as respostas traduzidas.
+- **`admin.html`**: o app do músico (instalar na Tela de Início do iPhone), com Conversas, Agenda e Ajustes.
+- **`worker/worker.js`**: o Worker do Cloudflare que faz a tradução e manda as notificações push.
+- **`config.js`**: todas as chaves e dados do músico.
+- **`theme.css`**: as cores e as fontes. Para trocar o tema, mexa só nesse arquivo.
+
+Enquanto o `config.js` estiver sem as chaves do Firebase, o app roda em **modo demonstração**.
+
+---
+
+## 1. GitHub (site no ar)
+1. github.com ▸ **+** ▸ *New organization* ▸ plano Free ▸ nome **sonata-strings**.
+2. Dentro da organização, crie o repositório **sonata-strings.github.io** (público).
+3. Suba todos os arquivos desta pasta, **menos a pasta `worker/`**.
+4. *Settings ▸ Pages ▸ Branch: main / root ▸ Save.*
+5. O chat fica em `https://sonata-strings.github.io/` e o app em `https://sonata-strings.github.io/admin.html`.
+
+## 2. Firebase (banco de dados e login)
+1. console.firebase.google.com ▸ *Adicionar projeto* ▸ **sonata-strings** (o Analytics pode ficar desligado).
+2. **Build ▸ Firestore Database** ▸ Criar ▸ modo produção ▸ região `us-east1`.
+3. Na aba **Regras**, cole o conteúdo de `firestore.rules` e clique em **Publicar**. O dono já vem como `sonata@sonata.invalid`.
+4. **Build ▸ Authentication** ▸ Começar ▸ ative **Anônimo** e **E-mail/senha**.
+5. **Login por nome de usuário:** o app não usa e-mail. O usuário `sonata` vira, por dentro, `sonata@sonata.invalid`. Esse domínio não existe de propósito, e nenhum e-mail é enviado.
+6. *Authentication ▸ Settings ▸ Domínios autorizados*: adicione `sonata-strings.github.io`.
+7. *Configurações do projeto ▸ Seus apps ▸ Web (`</>`)*: copie `apiKey`, `authDomain`, `projectId` e `appId` para o `config.js`.
+
+## 3. Cloudflare (tradução + push)
+1. dash.cloudflare.com ▸ **Workers & Pages ▸ Create ▸ Worker** ▸ nome **sonata-chat** ▸ Deploy.
+2. *Edit code*: apague tudo, cole `worker/worker.js` e clique em **Deploy**.
+3. **Storage & Databases ▸ KV ▸ Create**: crie o namespace `sonata-subs`.
+4. No Worker, em *Settings ▸ Bindings*:
+   - **Workers AI** com o nome `AI`
+   - **KV namespace** com o nome `SUBS`, apontando para `sonata-subs`
+5. *Settings ▸ Variables and Secrets*:
+   - `ADMIN_EMAIL`: `sonata@sonata.invalid` (o login do dono)
+   - `FIREBASE_API_KEY`: a mesma apiKey do Firebase
+   - `ALLOWED_ORIGINS`: `https://sonata-strings.github.io`
+   - `FIREBASE_PROJECT_ID`: `sonata-strings` (o projectId do Firebase)
+6. Copie a URL do Worker (`https://sonata-chat.piefection.workers.dev`) para `workerUrl` no `config.js`.
+
+As chaves de push (VAPID) são criadas sozinhas na primeira vez. A tradução usa o Workers AI, que tem uma cota grátis diária.
+
+## 4. EmailJS (opcional)
+Pode ser a mesma conta da Pie·Fection (o limite grátis é dividido) ou uma nova.
+1. Crie um template com **To Email** = `{{to_email}}` e **Subject** = `{{subject}}`.
+2. Corpo do template:
+   ```
+   {{message}}
+
+   {{cta}} {{link}}
+   ```
+3. Copie o Service ID, o Template ID e a Public Key para o `config.js`, e coloque em `notifyEmail` o e-mail que deve receber os avisos.
+
+Quem recebe e-mail:
+- **O músico** recebe na primeira mensagem de cada conversa e, depois, no máximo um a cada 15 minutos por conversa.
+- **O cliente** (se deixou e-mail) recebe quando o músico responde e ele não está com o chat aberto. É no máximo um a cada 10 minutos, já traduzido.
+
+## 5. Equipe e perfis
+- **Dono** (o músico, o e-mail do `adminEmail`): vê e edita tudo e nunca pode ser removido.
+- **Administrador**: vê e edita tudo, inclusive valores e equipe.
+- **Só consulta**: vê a agenda e as conversas, mas não edita nem responde. Os valores aparecem como ••••. Ele continua vendo se está pago ou se o sinal está pendente.
+
+Os valores ficam numa coleção separada (`finance`), que o Firestore só entrega para administradores. Quem é "só consulta" nem recebe esses números no celular.
+
+**Os dois logins já criados (o do músico e o seu):**
+1. *Authentication ▸ Users ▸ Adicionar usuário*:
+   - Dono: e-mail `sonata@sonata.invalid` + a senha dele (no app ele entra com o usuário **sonata**)
+   - Você: e-mail `douglas@sonata.invalid` + a sua senha (no app você entra com **douglas**)
+2. *Firestore ▸ Iniciar coleção* `team` ▸ ID do documento = `douglas@sonata.invalid`, com os campos:
+   - `email` (string) = `douglas@sonata.invalid`
+   - `name` (string) = Douglas
+   - `role` (string) = `admin`
+   - `active` (boolean) = `true`
+
+O músico não precisa de documento: ele é o dono pelas regras.
+Quando terminar os ajustes, ele vai em *Ajustes ▸ Equipe*, toca no seu nome e muda para **Só consulta** (ou **Desativar acesso**). A partir daí, a sua senha não vê mais nenhum valor.
+Observação: as contas do GitHub, do Firebase e do Cloudflare continuam no seu nome. Se ele quiser controle total, depois dá para adicionar o e-mail dele como proprietário do projeto no Firebase.
+
+**Esqueceu a senha?** Como não tem e-mail, não existe "link de recuperação".
+- Se a pessoa lembra a senha atual, ela troca sozinha em *Ajustes ▸ Minha conta ▸ Trocar minha senha*.
+- Se esqueceu: no Firebase, *Authentication ▸ Users*, apague o login dela e crie de novo com o mesmo `usuario@sonata.invalid` e uma senha nova. O perfil dela na equipe continua igual.
+
+## 6. Site e domínio (salesviolinista.com)
+O site é o `index.html`, em inglês, português e espanhol, com botão pra trocar o idioma. Todos os botões "Reserve sua data" abrem o `chat.html` já no idioma escolhido.
+1. **Domínio:** no GitHub, em *Settings ▸ Pages ▸ Custom domain*, coloque `salesviolinista.com` e salve.
+2. No site onde o domínio foi registrado, crie os registros DNS:
+   - 4 registros **A** para `@`: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
+   - 1 registro **CNAME** para `www` → `sonata-strings.github.io`
+3. Depois que o DNS propagar (pode levar algumas horas), marque **Enforce HTTPS** no GitHub Pages.
+4. No Firebase, em *Authentication ▸ Domínios autorizados*, adicione `salesviolinista.com`.
+5. No Cloudflare, acrescente `https://salesviolinista.com` em `ALLOWED_ORIGINS`, separado por vírgula.
+6. **Carrossel do Instagram:** em behold.so, conecte o Instagram dele. A conta precisa ser profissional (criador ou empresa). Crie um feed com o layout de carrossel e cole o Feed ID em `beholdFeedId` no `config.js`. Enquanto estiver vazio, o site mostra cartões que levam pro Instagram.
+7. **Foto do músico:** coloque uma foto em `img/` e o caminho em `portraitPhoto` no `config.js` (ex.: `'img/retrato.jpg'`).
+8. Os textos do site são um rascunho. Revise com ele, principalmente a parte "Sobre" e o repertório.
+
+## 7. No iPhone do músico
+1. Abra `https://sonata-strings.github.io/admin.html` no **Safari** e faça login.
+2. Toque em **Compartilhar ▸ Adicionar à Tela de Início**.
+3. Abra pelo ícone ▸ **Ajustes ▸ Ativar notificações**, depois **Enviar teste**.
+4. Em *Ajustes ▸ Seu link de atendimento*, use **Copiar** e cole no Linktree ou na bio do Instagram.

@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Sonata Strings</title>
+<meta name="description" content="Live violin for weddings and events. Send a message and get a quote.">
+<meta property="og:title" content="Sonata Strings">
+<meta property="og:description" content="Live violin for weddings and events. Chat with us for a quote.">
+<meta property="og:image" content="icons/og.png">
+<meta name="theme-color" content="#0b0907">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="theme.css">
+<style>
+  body { overflow: hidden; }
+  .app { height: 100dvh; display: flex; flex-direction: column; max-width: 640px; margin: 0 auto; }
+  @media (min-width: 680px) { .app { border-left: 1px solid var(--line); border-right: 1px solid var(--line); } }
+
+  header { display: flex; align-items: center; gap: 14px; padding: calc(env(safe-area-inset-top) + 16px) 18px 18px; }
+  header .fmark { width: 34px; height: 62px; flex: none; margin: -6px -2px -6px -4px; }
+  .who { flex: 1; min-width: 0; }
+  .who h1 { font-family: var(--font-display); font-weight: 600; font-size: 29px; line-height: 1.05; margin: 0 0 4px; letter-spacing: -.01em; }
+  .who p { margin: 0; font-size: 13px; color: rgba(244, 234, 216, .7); display: flex; align-items: center; gap: 6px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #7fc48e; box-shadow: 0 0 0 3px rgba(127, 196, 142, .18); }
+  .wa { display: none; width: 40px; height: 40px; border-radius: 50%; align-items: center; justify-content: center; color: var(--gold); border: 1px solid rgba(214, 170, 92, .4); }
+  .wa svg { width: 20px; height: 20px; }
+
+  #msgs { flex: 1; overflow-y: auto; padding: 16px 14px 8px; -webkit-overflow-scrolling: touch; }
+  .day { text-align: center; font-size: 12px; color: var(--muted); margin: 14px 0 10px; letter-spacing: .3px; }
+  .row { display: flex; margin: 3px 0; }
+  .row.me { justify-content: flex-end; }
+  .bubble {
+    max-width: 82%; padding: 9px 13px 7px; border-radius: var(--radius);
+    background: var(--bubble-them); color: var(--bubble-them-ink); box-shadow: var(--shadow);
+    white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15.5px;
+  }
+  .row.them .bubble { border-bottom-left-radius: 6px; }
+  .row.me .bubble { background: var(--bubble-me); color: var(--bubble-me-ink); border-bottom-right-radius: 6px; }
+  .meta { display: block; font-size: 11px; opacity: .6; margin-top: 3px; text-align: right; }
+  .row.pending .bubble { opacity: .65; }
+
+  .intro { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin: 10px 0 4px; box-shadow: var(--shadow); }
+  .intro label { display: block; font-size: 12px; color: var(--muted); margin: 0 0 4px 2px; }
+  .intro input { width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); outline: none; margin-bottom: 10px; }
+  .intro input:focus { border-color: var(--accent); }
+  .welcome { font-size: 16px; line-height: 1.5; }
+  .intro small { display: block; font-size: 12px; color: var(--muted); margin: -4px 2px 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 2px; }
+  .chip { border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 8px 15px 8px 12px; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+  .chip::before { content: '♪'; color: var(--accent); font-size: 15px; }
+  .chip:active { background: var(--surface-2); }
+
+  footer { padding: 8px 10px calc(env(safe-area-inset-bottom) + 8px); }
+  .composer { display: flex; align-items: flex-end; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 6px 6px 6px 16px; box-shadow: var(--shadow); }
+  .composer textarea { flex: 1; border: 0; outline: 0; background: transparent; resize: none; max-height: 140px; padding: 8px 0; line-height: 1.35; }
+  .send { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--varnish); color: var(--brand-ink); display: flex; align-items: center; justify-content: center; flex: none; transition: opacity .15s; }
+  .send:disabled { opacity: .35; }
+  .send svg { width: 18px; height: 18px; }
+  .note { text-align: center; font-size: 11.5px; color: var(--muted); margin: 7px 0 0; display: flex; align-items: center; justify-content: center; gap: 5px; }
+  .note svg { width: 13px; height: 13px; }
+  .toast { position: fixed; left: 50%; bottom: 110px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; }
+  .toast.show { opacity: 1; }
+  .demo { background: var(--accent); color: #120d08; text-align: center; font-size: 12px; padding: 4px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="demo" id="demo" hidden>Prévia · modo demonstração</div>
+  <header class="ebony">
+    <span class="fmark" aria-hidden="true"></span>
+    <div class="who">
+      <h1 id="artist"></h1>
+      <p><span class="dot"></span><span id="status"></span></p>
+    </div>
+    <a class="wa" id="wa" target="_blank" rel="noopener" aria-label="WhatsApp">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.4-.3Z"/></svg>
+    </a>
+  </header>
+
+  <div id="msgs" aria-live="polite"></div>
+
+  <footer>
+    <form class="composer" id="form">
+      <textarea id="input" rows="1" autocomplete="off"></textarea>
+      <button class="send" id="send" type="submit" disabled aria-label="Send">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </form>
+    <p class="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span id="auto"></span></p>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { CONFIG } from './config.js';
+import * as D from './data.js';
+
+const A = CONFIG.artistName;
+const T = {
+  en: { status: 'Usually replies within minutes', welcome: `Hi! 👋 Thanks for reaching out to ${A}. Tell me a little about your event: the date, the venue and what you're celebrating, and I'll reply right here.`,
+        name: 'Your name', contact: 'Email or WhatsApp (optional)', hint: 'So we can let you know when you get a reply.', msg: 'Write a message…',
+        auto: 'Messages are translated automatically', needName: 'Please tell us your name first 🙂', err: 'Could not send. Please try again.', today: 'Today', yesterday: 'Yesterday',
+        chips: [['💍 Wedding', "Hi! I'd like a quote for a wedding."], ['🥂 Corporate event', "Hi! I'd like a quote for a corporate event."], ['🎂 Birthday', "Hi! I'd like a quote for a birthday party."], ['🎻 Other', "Hi! I'd like some information about your services."]] },
+  pt: { status: 'Normalmente responde em poucos minutos', welcome: `Oi! 👋 Obrigado por falar com o ${A}. Me conta um pouco sobre o seu evento: data, local e o que vai ser comemorado, que eu te respondo por aqui.`,
+        name: 'Seu nome', contact: 'E-mail ou WhatsApp (opcional)', hint: 'Para avisarmos quando você tiver resposta.', msg: 'Escreva uma mensagem…',
+        auto: 'As mensagens são traduzidas automaticamente', needName: 'Antes, diga seu nome 🙂', err: 'Não foi possível enviar. Tente de novo.', today: 'Hoje', yesterday: 'Ontem',
+        chips: [['💍 Casamento', 'Oi! Gostaria de um orçamento para um casamento.'], ['🥂 Evento corporativo', 'Oi! Gostaria de um orçamento para um evento corporativo.'], ['🎂 Aniversário', 'Oi! Gostaria de um orçamento para um aniversário.'], ['🎻 Outro', 'Oi! Gostaria de informações sobre os serviços.']] },
+  es: { status: 'Suele responder en pocos minutos', welcome: `¡Hola! 👋 Gracias por escribir a ${A}. Cuéntame un poco sobre tu evento: la fecha, el lugar y qué se celebra, y te respondo por aquí.`,
+        name: 'Tu nombre', contact: 'Email o WhatsApp (opcional)', hint: 'Para avisarte cuando tengas respuesta.', msg: 'Escribe un mensaje…',
+        auto: 'Los mensajes se traducen automáticamente', needName: 'Primero dinos tu nombre 🙂', err: 'No se pudo enviar. Inténtalo de nuevo.', today: 'Hoy', yesterday: 'Ayer',
+        chips: [['💍 Boda', '¡Hola! Quisiera una cotización para una boda.'], ['🥂 Evento corporativo', '¡Hola! Quisiera una cotización para un evento corporativo.'], ['🎂 Cumpleaños', '¡Hola! Quisiera una cotización para un cumpleaños.'], ['🎻 Otro', '¡Hola! Quisiera información sobre sus servicios.']] },
+  fr: { status: 'Répond généralement en quelques minutes', welcome: `Bonjour ! 👋 Merci de contacter ${A}. Parlez-moi de votre événement : la date, le lieu et ce que vous célébrez, je vous réponds ici.`,
+        name: 'Votre nom', contact: 'E-mail ou WhatsApp (facultatif)', hint: 'Pour vous prévenir quand vous aurez une réponse.', msg: 'Écrivez un message…',
+        auto: 'Les messages sont traduits automatiquement', needName: 'Dites-nous d’abord votre nom 🙂', err: 'Envoi impossible. Réessayez.', today: 'Aujourd’hui', yesterday: 'Hier',
+        chips: [['💍 Mariage', 'Bonjour ! Je souhaiterais un devis pour un mariage.'], ['🥂 Événement d’entreprise', 'Bonjour ! Je souhaiterais un devis pour un événement d’entreprise.'], ['🎂 Anniversaire', 'Bonjour ! Je souhaiterais un devis pour un anniversaire.'], ['🎻 Autre', 'Bonjour ! Je souhaiterais des informations sur vos services.']] },
+  it: { status: 'Di solito risponde in pochi minuti', welcome: `Ciao! 👋 Grazie per aver scritto a ${A}. Raccontami del tuo evento: la data, il luogo e cosa si festeggia, e ti rispondo qui.`,
+        name: 'Il tuo nome', contact: 'Email o WhatsApp (facoltativo)', hint: 'Per avvisarti quando ricevi una risposta.', msg: 'Scrivi un messaggio…',
+        auto: 'I messaggi vengono tradotti automaticamente', needName: 'Prima dicci il tuo nome 🙂', err: 'Invio non riuscito. Riprova.', today: 'Oggi', yesterday: 'Ieri',
+        chips: [['💍 Matrimonio', 'Ciao! Vorrei un preventivo per un matrimonio.'], ['🥂 Evento aziendale', 'Ciao! Vorrei un preventivo per un evento aziendale.'], ['🎂 Compleanno', 'Ciao! Vorrei un preventivo per un compleanno.'], ['🎻 Altro', 'Ciao! Vorrei informazioni sui vostri servizi.']] },
+  de: { status: 'Antwortet meist innerhalb weniger Minuten', welcome: `Hallo! 👋 Danke, dass Sie ${A} kontaktieren. Erzählen Sie mir von Ihrer Veranstaltung: Datum, Ort und Anlass – ich antworte hier.`,
+        name: 'Ihr Name', contact: 'E-Mail oder WhatsApp (optional)', hint: 'Damit wir Sie bei einer Antwort benachrichtigen können.', msg: 'Nachricht schreiben…',
+        auto: 'Nachrichten werden automatisch übersetzt', needName: 'Bitte nennen Sie zuerst Ihren Namen 🙂', err: 'Senden fehlgeschlagen. Bitte erneut versuchen.', today: 'Heute', yesterday: 'Gestern',
+        chips: [['💍 Hochzeit', 'Hallo! Ich hätte gern ein Angebot für eine Hochzeit.'], ['🥂 Firmenevent', 'Hallo! Ich hätte gern ein Angebot für ein Firmenevent.'], ['🎂 Geburtstag', 'Hallo! Ich hätte gern ein Angebot für einen Geburtstag.'], ['🎻 Sonstiges', 'Hallo! Ich hätte gern Informationen zu Ihren Leistungen.']] }
+};
+const qLang = new URLSearchParams(location.search).get('lang');
+const navLang = (qLang || navigator.language || 'en').slice(0, 2).toLowerCase();
+const t = T[navLang] || T.en;
+document.documentElement.lang = T[navLang] ? navLang : 'en';
+
+const $ = id => document.getElementById(id);
+$('artist').innerHTML = D.esc(A).replace(/(\S+)$/, '<span class="gold">$1</span>');
+$('status').textContent = t.status;
+$('auto').textContent = t.auto;
+$('input').placeholder = t.msg;
+$('demo').hidden = !D.DEMO;
+if (CONFIG.whatsapp) { $('wa').href = 'https://wa.me/' + CONFIG.whatsapp.replace(/\D/g, ''); $('wa').style.display = 'flex'; }
+
+let cid = null, conv = null, msgs = [], pending = [];
+const fmtTime = ts => new Intl.DateTimeFormat(navLang, { hour: 'numeric', minute: '2-digit' }).format(ts);
+function dayLabel(ts) {
+  const d = new Date(ts), now = new Date();
+  const k = x => x.toDateString();
+  if (k(d) === k(now)) return t.today;
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if (k(d) === k(y)) return t.yesterday;
+  return new Intl.DateTimeFormat(navLang, { day: 'numeric', month: 'long' }).format(d);
+}
+function toast(s) { const el = $('toast'); el.textContent = s; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2600); }
+
+function render() {
+  const box = $('msgs');
+  const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  let html = `<div class="row them"><div class="bubble welcome">${D.esc(t.welcome)}</div></div>`;
+  if (!conv) {
+    html += `<div class="intro">
+      <label for="name">${D.esc(t.name)}</label><input id="name" autocomplete="name" value="${D.esc(sessionStorage.getItem('ss_name') || '')}">
+      <label for="contact">${D.esc(t.contact)}</label><input id="contact" autocomplete="email" value="${D.esc(sessionStorage.getItem('ss_contact') || '')}">
+      <small>${D.esc(t.hint)}</small>
+      <div class="chips">${t.chips.map((c, i) => `<button type="button" class="chip" data-chip="${i}">${D.esc(c[0].replace(/^\S+\s/, ''))}</button>`).join('')}</div>
+    </div>`;
+  }
+  let lastDay = '';
+  for (const m of [...msgs, ...pending]) {
+    const dl = dayLabel(m.createdAt);
+    if (dl !== lastDay) { html += `<div class="day">${D.esc(dl)}</div>`; lastDay = dl; }
+    const me = m.from === 'visitor';
+    const text = me ? m.text : (m.textVisitor || m.text);
+    html += `<div class="row ${me ? 'me' : 'them'}${m.pending ? ' pending' : ''}"><div class="bubble">${D.esc(text)}<span class="meta">${fmtTime(m.createdAt)}</span></div></div>`;
+  }
+  // preserva o que a pessoa já digitou na apresentação
+  const keep = ['name', 'contact'].map(id => [id, $(id)?.value]);
+  box.innerHTML = html;
+  keep.forEach(([id, v]) => { if (v != null && $(id)) $(id).value = v; });
+  box.querySelectorAll('[data-chip]').forEach(b => b.onclick = () => {
+    const inp = $('input'); inp.value = t.chips[+b.dataset.chip][1]; grow(); inp.focus();
+  });
+  if (atBottom || pending.length) box.scrollTop = box.scrollHeight;
+}
+
+function grow() {
+  const i = $('input'); i.style.height = 'auto'; i.style.height = Math.min(i.scrollHeight, 140) + 'px';
+  $('send').disabled = !i.value.trim();
+}
+$('input').addEventListener('input', grow);
+$('input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)) { e.preventDefault(); $('form').requestSubmit(); }
+});
+
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const text = $('input').value.trim();
+  if (!text || !cid) return;
+  const isNew = !conv;
+  let name = conv?.name, contact = conv?.contact || '';
+  if (isNew) {
+    name = $('name').value.trim(); contact = $('contact').value.trim();
+    if (!name) { toast(t.needName); $('name').focus(); return; }
+    try { sessionStorage.setItem('ss_name', name); sessionStorage.setItem('ss_contact', contact); } catch {}
+  }
+  const now = Date.now();
+  const p = { from: 'visitor', text, createdAt: now, pending: true };
+  pending.push(p); $('input').value = ''; grow(); render();
+  try {
+    if (isNew) await D.saveConversation(cid, { name, contact, navLang, lang: navLang, createdAt: now, updatedAt: now, lastText: text, lastFrom: 'visitor', unreadAdmin: true, visitorSeenAt: now });
+    const mid = await D.addMessage(cid, { from: 'visitor', text, createdAt: now });
+    pending = pending.filter(x => x !== p); render();
+    // traduz para português e avisa o músico
+    const r = await D.translate(text, 'pt', conv?.lang || navLang);
+    const lang = r.lang || conv?.lang || navLang;
+    await D.updateMessage(cid, mid, { lang, textPt: r.translation });
+    await D.saveConversation(cid, { lang, updatedAt: Date.now(), lastText: r.translation, lastFrom: 'visitor', unreadAdmin: true });
+    D.notifyAdmin({ title: name, body: r.translation, tag: cid, url: 'admin.html#c=' + cid });
+    const lastMail = conv?.lastAdminEmailAt || 0;
+    if (isNew || Date.now() - lastMail > 15 * 60e3) {
+      D.saveConversation(cid, { lastAdminEmailAt: Date.now() });
+      D.sendEmail({
+        to_email: CONFIG.notifyEmail, to_name: A, from_name: name,
+        subject: `${isNew ? 'Nova conversa' : 'Nova mensagem'} de ${name}`,
+        message: r.translation + (lang !== 'pt' ? `\n\n(Original em ${D.langName(lang)}: ${text})` : '') + (contact ? `\n\nContato: ${contact}` : ''),
+        link: new URL('admin.html#c=' + cid, location.href).href
+      });
+    }
+  } catch (err) {
+    console.error(err);
+    pending = pending.filter(x => x !== p); render();
+    $('input').value = text; grow(); toast(t.err);
+  }
+});
+
+function seen() { if (conv && document.visibilityState === 'visible') D.saveConversation(cid, { visitorSeenAt: Date.now(), unreadVisitor: false }); }
+
+(async () => {
+  try {
+    cid = await D.visitorSignIn();
+    await D.watchConversation(cid, c => { const first = !conv && c; conv = c; render(); if (first) seen(); });
+    await D.watchMessages(cid, list => { msgs = list; render(); if (list.length && list.at(-1).from === 'admin') seen(); });
+    setInterval(seen, 30e3);
+    document.addEventListener('visibilitychange', seen);
+  } catch (e) { console.error(e); toast(t.err); render(); }
+})();
+render();
+</script>
+</body>
+</html>
