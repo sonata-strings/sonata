@@ -2,9 +2,9 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // ▸ Login do MÚSICO (o dono do app): usuário "sonata" vira "sonata@sonata.invalid".
+    // ▸ Login do MÚSICO (o dono do app): usuário "sales" vira "sales@sonata.invalid".
     //   Se mudar ownerUser no config.js, mude aqui também. O dono nunca pode ser removido pelo app.
-    function ownerEmail() { return 'sonata@sonata.invalid'; }
+    function ownerEmail() { return 'sales@sonata.invalid'; }
 
     function signedWithEmail() {
       return request.auth != null && request.auth.token.email is string;

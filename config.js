@@ -10,7 +10,7 @@ export const CONFIG = {
 
   // Login do app é por NOME DE USUÁRIO (sem e-mail).
   // Usuário do dono (o músico). Ninguém consegue tirar o acesso dele pelo app.
-  ownerUser: 'sonata',
+  ownerUser: 'sales',
   // Por dentro, o Firebase guarda o usuário como "usuario@sonata.invalid"
   // (domínio que não existe de propósito; nenhum e-mail é enviado).
   loginDomain: 'sonata.invalid',

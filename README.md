@@ -21,9 +21,9 @@ Enquanto o `config.js` estiver sem as chaves do Firebase, o app roda em **modo d
 ## 2. Firebase (banco de dados e login)
 1. console.firebase.google.com ▸ *Adicionar projeto* ▸ **sonata-strings** (o Analytics pode ficar desligado).
 2. **Build ▸ Firestore Database** ▸ Criar ▸ modo produção ▸ região `us-east1`.
-3. Na aba **Regras**, cole o conteúdo de `firestore.rules` e clique em **Publicar**. O dono já vem como `sonata@sonata.invalid`.
+3. Na aba **Regras**, cole o conteúdo de `firestore.rules` e clique em **Publicar**. O dono já vem como `sales@sonata.invalid`.
 4. **Build ▸ Authentication** ▸ Começar ▸ ative **Anônimo** e **E-mail/senha**.
-5. **Login por nome de usuário:** o app não usa e-mail. O usuário `sonata` vira, por dentro, `sonata@sonata.invalid`. Esse domínio não existe de propósito, e nenhum e-mail é enviado.
+5. **Login por nome de usuário:** o app não usa e-mail. O usuário `sales` vira, por dentro, `sales@sonata.invalid`. Esse domínio não existe de propósito, e nenhum e-mail é enviado.
 6. *Authentication ▸ Settings ▸ Domínios autorizados*: adicione `sonata-strings.github.io`.
 7. *Configurações do projeto ▸ Seus apps ▸ Web (`</>`)*: copie `apiKey`, `authDomain`, `projectId` e `appId` para o `config.js`.
 
@@ -35,7 +35,7 @@ Enquanto o `config.js` estiver sem as chaves do Firebase, o app roda em **modo d
    - **Workers AI** com o nome `AI`
    - **KV namespace** com o nome `SUBS`, apontando para `sonata-subs`
 5. *Settings ▸ Variables and Secrets*:
-   - `ADMIN_EMAIL`: `sonata@sonata.invalid` (o login do dono)
+   - `ADMIN_EMAIL`: `sales@sonata.invalid` (o login do dono)
    - `FIREBASE_API_KEY`: a mesma apiKey do Firebase
    - `ALLOWED_ORIGINS`: `https://sonata-strings.github.io`
    - `FIREBASE_PROJECT_ID`: `sonata-strings` (o projectId do Firebase)
@@ -67,7 +67,7 @@ Os valores ficam numa coleção separada (`finance`), que o Firestore só entreg
 
 **Os dois logins já criados (o do músico e o seu):**
 1. *Authentication ▸ Users ▸ Adicionar usuário*:
-   - Dono: e-mail `sonata@sonata.invalid` + a senha dele (no app ele entra com o usuário **sonata**)
+   - Dono: e-mail `sales@sonata.invalid` + a senha dele (no app ele entra com o usuário **sales**)
    - Você: e-mail `douglas@sonata.invalid` + a sua senha (no app você entra com **douglas**)
 2. *Firestore ▸ Iniciar coleção* `team` ▸ ID do documento = `douglas@sonata.invalid`, com os campos:
    - `email` (string) = `douglas@sonata.invalid`
