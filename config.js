@@ -36,10 +36,10 @@ export const CONFIG = {
 
   // Firebase ▸ Configurações do projeto ▸ Seus apps ▸ Web
   firebase: {
-    apiKey: '',
-    authDomain: '',
-    projectId: '',
-    appId: ''
+    apiKey: 'AIzaSyC8vaqCwA9LTt8oHSnKijzlkGrFMhYoVGQ',
+    authDomain: 'sonata-strings.firebaseapp.com',
+    projectId: 'sonata-strings',
+    appId: '1:782869769878:web:57554ad502e1d309259cb7'
   },
 
   // EmailJS (opcional)
