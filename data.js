@@ -76,6 +76,17 @@ export function seedDemo() {
   save(s);
 }
 
+/* ───────────── celular = conta temporária do cliente ─────────────
+   O número vira uma chave só de dígitos (com código do país).
+   10 dígitos sem "+" = número dos EUA, então ganha o "1" na frente. */
+export function phoneKey(p) {
+  const raw = String(p || '').trim();
+  let d = raw.replace(/\D/g, '');
+  if (d.startsWith('00')) d = d.slice(2);
+  if (!raw.startsWith('+') && d.length === 10) d = '1' + d;
+  return d.length >= 10 && d.length <= 15 ? d : '';
+}
+
 /* ───────────── visitante ───────────── */
 export async function visitorSignIn() {
   if (DEMO) {

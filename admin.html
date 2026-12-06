@@ -126,6 +126,7 @@
   .mini svg { width: 15px; height: 15px; }
   #cmsgs { flex: 1; overflow-y: auto; padding: 14px 12px 8px; }
   .day { text-align: center; font-size: 12px; color: var(--muted); margin: 14px 0 10px; }
+  .day.resumed { color: var(--accent); }
   .row { display: flex; flex-direction: column; margin: 3px 0; align-items: flex-start; }
   .row.me { align-items: flex-end; }
   .bubble { max-width: 82%; padding: 9px 13px 7px; border-radius: var(--radius); background: var(--bubble-them); color: var(--bubble-them-ink); box-shadow: var(--shadow); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15.5px; }
@@ -422,6 +423,23 @@ const STATUS = { consulta: 'Em negociação', confirmado: 'Confirmado', concluid
 const STCOLOR = { consulta: 'var(--warn)', confirmado: 'var(--ok)', concluido: 'var(--muted)', cancelado: 'var(--bad)' };
 const isPhone = s => (s || '').replace(/\D/g, '').length >= 8 && !/@/.test(s);
 const isEmail = s => /\S+@\S+\.\S+/.test(s || '');
+// Conversas do mesmo celular viram uma só (o cliente pode voltar por outro aparelho).
+// A mais recente é a "principal": é nela que a resposta chega para o cliente.
+function convKey(c) { return c.phoneKey || D.phoneKey(c.phone) || D.phoneKey(isPhone(c.contact) ? c.contact : '') || 'id:' + c.id; }
+function groupConvs(list) {
+  const map = new Map();
+  for (const c of list) { const k = convKey(c); (map.get(k) || map.set(k, []).get(k)).push(c); }
+  return [...map.values()].map(ms => {
+    ms.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    const p = ms[0], pick = f => (ms.find(x => x[f]) || {})[f] || '';
+    const phone = pick('phone') || (ms.map(x => x.contact).find(isPhone) || '');
+    const email = pick('email') || (ms.map(x => x.contact).find(isEmail) || '');
+    return { ...p, ids: ms.map(x => x.id), name: pick('name'), phone, email, contact: [phone, email].filter(Boolean).join(' · '),
+      lang: p.lang || pick('lang'), unreadAdmin: ms.some(x => x.unreadAdmin), devices: ms.length };
+  }).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+}
+let groups = [];
+const groupOf = cid => groups.find(g => g.ids.includes(cid));
 
 /* ───── login ───── */
 let booted = false;
@@ -446,7 +464,13 @@ $('forgot').onclick = () => toast('Peça a um administrador para criar uma nova 
 
 function boot() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-  D.watchConversations(list => { convs = list; renderConv(); updateBadge(); if (!openCid) routeFromHash(); });
+  D.watchConversations(list => {
+    convs = list; groups = groupConvs(list); renderConv(); updateBadge();
+    if (!openCid) return routeFromHash();
+    // o cliente voltou por outro aparelho com a conversa aberta: passa a responder no aparelho novo
+    const g = groupOf(openCid);
+    if (g && (g.id !== openCid || g.ids.join() !== openIds.join())) openChat(g.id, true);
+  });
   document.body.classList.toggle('viewer', !canEdit());
   $('roleTag').textContent = role === 'owner' ? '' : ' · ' + ROLE[role];
   D.watchEvents(list => { events = list; if (tab === 'agenda') renderAgenda(); }, canMoney());
@@ -460,7 +484,7 @@ function boot() {
 }
 function routeFromHash() {
   const m = location.hash.match(/^#c=(.+)$/);
-  if (m && convs.find(c => c.id === m[1])) openChat(m[1]);
+  if (m && groupOf(m[1])) openChat(m[1]);
 }
 addEventListener('hashchange', () => { if (!openCid) routeFromHash(); });
 
@@ -476,7 +500,7 @@ function setTab(t) {
 }
 
 function updateBadge() {
-  const n = convs.filter(c => c.unreadAdmin).length;
+  const n = groups.filter(c => c.unreadAdmin).length;
   $('nbadge').hidden = !n; $('nbadge').textContent = n;
   document.title = (n ? `(${n}) ` : '') + CONFIG.artistName;
   try { n ? navigator.setAppBadge?.(n) : navigator.clearAppBadge?.(); } catch {}
@@ -487,11 +511,11 @@ function updateBadge() {
 function chatLink() { return new URL('chat.html', location.href).href; }
 function renderConv() {
   const box = $('tab-conv');
-  if (!convs.length) {
+  if (!groups.length) {
     box.innerHTML = pushBanner() + `<div class="card empty"><h3>Nenhuma conversa ainda</h3>Quando alguém tocar no seu link, a conversa aparece aqui.<div class="url" style="margin-top:14px">${esc(chatLink())}</div><button class="btn" id="copy0">Copiar link</button></div>`;
     $('copy0').onclick = copyLink; bindPushBanner(); return;
   }
-  box.innerHTML = pushBanner() + `<div class="card list">${convs.map(c => `
+  box.innerHTML = pushBanner() + `<div class="card list">${groups.map(c => `
     <button class="item${c.unreadAdmin ? ' unread' : ''}" data-cid="${esc(c.id)}">
       ${avatar(c.name)}
       <div class="grow">
@@ -536,17 +560,37 @@ function bindPushBanner() {
   };
 }
 
-async function openChat(cid) {
-  openCid = cid; cmsgs = []; cpending = []; showOrig.clear(); renderMsgs._init = false;
-  openConv = convs.find(c => c.id === cid) || { id: cid };
+let openIds = [], unsubOld = [];
+async function openChat(anyCid, keep) {
+  const g = groupOf(anyCid) || { id: anyCid, ids: [anyCid] };
+  const cid = g.id;
+  unsubMsgs && unsubMsgs(); unsubConv && unsubConv(); unsubOld.forEach(f => f && f()); unsubMsgs = unsubConv = null; unsubOld = [];
+  openCid = cid; openIds = g.ids.slice(); cpending = []; if (!keep) { cmsgs = []; showOrig.clear(); renderMsgs._init = false; }
+  openConv = g;
   history.replaceState(null, '', '#c=' + cid);
   renderChatHead(); renderMsgs();
   $('chat').classList.add('open'); $('chat').setAttribute('aria-hidden', 'false');
-  unsubConv = await D.watchConversation(cid, c => { if (openCid !== cid || !c) return; openConv = c; renderChatHead(); if (c.unreadAdmin && canEdit()) D.saveConversation(cid, { unreadAdmin: false }); });
-  unsubMsgs = await D.watchMessages(cid, list => { if (openCid !== cid) return; cmsgs = list; renderMsgs(); });
+  if (canEdit()) g.ids.forEach(id => { const c = convs.find(x => x.id === id); if (c?.unreadAdmin) D.saveConversation(id, { unreadAdmin: false }); });
+  unsubConv = await D.watchConversation(cid, c => {
+    if (openCid !== cid || !c) return;
+    openConv = { ...(groupOf(cid) || {}), ...c, name: c.name || groupOf(cid)?.name || '', phone: groupOf(cid)?.phone || c.phone, email: groupOf(cid)?.email || c.email, contact: groupOf(cid)?.contact || c.contact };
+    renderChatHead(); if (c.unreadAdmin && canEdit()) D.saveConversation(cid, { unreadAdmin: false });
+  });
+  // junta as mensagens de todos os aparelhos do mesmo cliente, em ordem
+  const per = {};
+  const merge = () => {
+    if (openCid !== cid) return;
+    const all = [];
+    openIds.forEach((id, i) => (per[id] || []).forEach(m => all.push({ ...m, _k: id + ':' + m.id, _cid: id })));
+    cmsgs = all.sort((a, b) => a.createdAt - b.createdAt); renderMsgs();
+  };
+  for (const id of g.ids) {
+    const off = await D.watchMessages(id, list => { per[id] = list; merge(); });
+    if (id === cid) unsubMsgs = off; else unsubOld.push(off);
+  }
 }
 function closeChat() {
-  unsubMsgs && unsubMsgs(); unsubConv && unsubConv(); unsubMsgs = unsubConv = null;
+  unsubMsgs && unsubMsgs(); unsubConv && unsubConv(); unsubOld.forEach(f => f && f()); unsubMsgs = unsubConv = null; unsubOld = []; openIds = [];
   openCid = null; openConv = null;
   $('chat').classList.remove('open'); $('chat').setAttribute('aria-hidden', 'true');
   history.replaceState(null, '', location.pathname + location.search);
@@ -566,23 +610,26 @@ function renderChatHead() {
 function renderMsgs() {
   const box = $('cmsgs');
   const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 100;
-  let html = '', last = '';
+  let html = '', last = '', lastCid = null;
   for (const m of [...cmsgs, ...cpending]) {
     const dl = dayLabel(m.createdAt);
     if (dl !== last) { html += `<div class="day">${esc(dl)}</div>`; last = dl; }
+    if (m._cid && lastCid && m._cid !== lastCid && m.from === 'visitor') html += `<div class="day resumed">↻ Cliente voltou por outro aparelho</div>`;
+    if (m._cid) lastCid = m._cid;
+    const key = m._k || m.id;
     const me = m.from === 'admin';
-    const o = showOrig.has(m.id);
+    const o = showOrig.has(key);
     let text, tag = '';
     if (me) {
       const translated = m.visLang && m.visLang !== 'pt' && m.textVisitor && m.textVisitor !== m.text;
       text = o && translated ? m.textVisitor : m.text;
       if (m.pending) tag = `<span class="orig-tag">${ICON.globe} traduzindo…</span>`;
-      else if (translated) tag = `<button class="orig-tag" data-orig="${esc(m.id)}">${ICON.globe} ${o ? 'Mostrando o que o cliente recebeu' : `Enviado em ${esc(D.langName(m.visLang))}`} · <u>${o ? 'ver em português' : 'ver'}</u></button>`;
+      else if (translated) tag = `<button class="orig-tag" data-orig="${esc(key)}">${ICON.globe} ${o ? 'Mostrando o que o cliente recebeu' : `Enviado em ${esc(D.langName(m.visLang))}`} · <u>${o ? 'ver em português' : 'ver'}</u></button>`;
     } else {
       const foreign = m.lang && m.lang !== 'pt';
       text = o || !m.textPt ? m.text : m.textPt;
       if (!m.lang && !m.textPt) tag = `<span class="orig-tag">${ICON.globe} traduzindo…</span>`;
-      else if (foreign) tag = `<button class="orig-tag" data-orig="${esc(m.id)}">${ICON.globe} ${o ? 'Texto original' : `Original em ${esc(D.langName(m.lang))}`} · <u>${o ? 'ver tradução' : 'ver original'}</u></button>`;
+      else if (foreign) tag = `<button class="orig-tag" data-orig="${esc(key)}">${ICON.globe} ${o ? 'Texto original' : `Original em ${esc(D.langName(m.lang))}`} · <u>${o ? 'ver tradução' : 'ver original'}</u></button>`;
     }
     html += `<div class="row ${me ? 'me' : 'them'}${m.pending ? ' pending' : ''}"><div class="bubble${o ? ' orig' : ''}">${esc(text)}<span class="meta">${fmt(new Date(m.createdAt), { hour: '2-digit', minute: '2-digit' })}</span></div>${tag}</div>`;
   }
@@ -618,9 +665,10 @@ $('cform').onsubmit = async e => {
     await D.saveConversation(cid, { updatedAt: Date.now(), lastText: text, lastFrom: 'admin', unreadAdmin: false, unreadVisitor: true });
     // e-mail para o cliente se ele não estiver com o chat aberto
     const away = Date.now() - (conv.visitorSeenAt || 0) > 60e3;
-    if (isEmail(conv.contact) && away && Date.now() - (conv.lastVisitorEmailAt || 0) > 10 * 60e3) {
+    const mailTo = conv.email || (isEmail(conv.contact) ? conv.contact : '');
+    if (mailTo && away && Date.now() - (conv.lastVisitorEmailAt || 0) > 10 * 60e3) {
       D.saveConversation(cid, { lastVisitorEmailAt: Date.now() });
-      D.sendEmail({ to_email: conv.contact, to_name: conv.name, from_name: CONFIG.artistName,
+      D.sendEmail({ to_email: mailTo, to_name: conv.name, from_name: CONFIG.artistName,
         subject: MAIL_SUBJ[target] || MAIL_SUBJ.en, message: textVisitor, link: chatLink(), cta: MAIL_CTA[target] || MAIL_CTA.en });
     }
   } catch (err) {
@@ -629,14 +677,14 @@ $('cform').onsubmit = async e => {
   }
 };
 
-$('cevent').onclick = () => openEventForm({ client: openConv?.name || '', contact: openConv?.contact || '', conversationId: openCid });
+$('cevent').onclick = () => openEventForm({ client: openConv?.name || '', phone: openConv?.phone || '', email: openConv?.email || '', contact: openConv?.contact || '', conversationId: openCid });
 $('cmore').onclick = () => {
   const c = openConv || {};
   openSheet(`<h2>${esc(c.name || 'Visitante')}</h2>
-    ${c.contact ? `<div class="dl">${ICON.user}<div>${esc(c.contact)}<small>Contato informado</small></div></div>` : ''}
+    ${c.phone || c.email ? `<div class="dl">${ICON.user}<div>${esc(c.phone || c.email)}${c.phone && c.email ? `<small>${esc(c.email)}</small>` : ''}<small>${c.devices > 1 ? `Conversou por ${c.devices} aparelhos · tudo junto aqui` : 'Contato informado'}</small></div></div>` : ''}
     <div class="menu">
-      ${isPhone(c.contact) ? `<a class="btn block" target="_blank" rel="noopener" href="https://wa.me/${c.contact.replace(/\D/g, '')}">Abrir no WhatsApp</a>` : ''}
-      ${isEmail(c.contact) ? `<a class="btn block" href="mailto:${esc(c.contact)}">Enviar e-mail</a>` : ''}
+      ${c.phone ? `<a class="btn block" target="_blank" rel="noopener" href="https://wa.me/${(D.phoneKey(c.phone) || c.phone.replace(/\D/g, ''))}">Abrir no WhatsApp</a>` : ''}
+      ${c.email ? `<a class="btn block" href="mailto:${esc(c.email)}">Enviar e-mail</a>` : ''}
       ${canEdit() ? `<button class="btn block" id="mEvent">Criar evento na agenda</button>
       <button class="btn block danger" id="mDel">Apagar conversa</button>` : ''}
     </div>`);
@@ -644,7 +692,7 @@ $('cmore').onclick = () => {
   $('mEvent').onclick = () => $('cevent').onclick();
   $('mDel').onclick = async () => {
     if (!confirmTwice($('mDel'))) return;
-    const id = openCid; closeSheet(); closeChat(); await D.deleteConversation(id); toast('Conversa apagada');
+    const ids = openIds.length ? openIds.slice() : [openCid]; closeSheet(); closeChat(); await Promise.all(ids.map(id => D.deleteConversation(id))); toast('Conversa apagada');
   };
 };
 // confirmação sem pop-up: o primeiro toque pede confirmação
@@ -856,7 +904,7 @@ function contactLinks(e) {
 function openEventDetail(id) {
   const e = events.find(x => x.id === id); if (!e) return;
   const d = parseYmd(e.date);
-  const linked = e.conversationId && convs.find(c => c.id === e.conversationId);
+  const linked = e.conversationId && groupOf(e.conversationId);
   openSheet(`<span class="pill st-${esc(e.status)}">${STATUS[e.status]}</span>
     <h2 style="margin-top:8px">${esc(e.title || e.type)}</h2>
     <div class="dl">

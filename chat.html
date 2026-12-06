@@ -45,7 +45,11 @@
   .intro input { width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); outline: none; margin-bottom: 10px; }
   .intro input:focus { border-color: var(--accent); }
   .welcome { font-size: 16px; line-height: 1.5; }
-  .intro small { display: block; font-size: 12px; color: var(--muted); margin: -4px 2px 0; }
+  .intro small { display: block; font-size: 11.5px; line-height: 1.4; color: var(--muted); margin: -4px 2px 0; }
+  .intro h3 { font-size: 15px; margin: 0 0 10px; }
+  .resume { display: block; margin: 12px 2px 0; font-size: 13px; color: var(--muted); }
+  .resume button, .intro .link { border: 0; background: none; color: var(--accent); padding: 0; font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+  .sysnote { text-align: center; font-size: 12px; color: var(--muted); margin: 10px 18px; line-height: 1.4; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 2px; }
   .chip { border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 8px 15px 8px 12px; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
   .chip::before { content: '♪'; color: var(--accent); font-size: 15px; }
@@ -99,28 +103,34 @@ import * as D from './data.js';
 const A = CONFIG.artistName;
 const T = {
   en: { status: 'Usually replies within minutes', welcome: `Hi! 👋 Thanks for reaching out to ${A}. Tell me a little about your event: the date, the venue and what you're celebrating, and I'll reply right here.`,
-        name: 'Your name', contact: 'Email or WhatsApp (optional)', hint: 'So we can let you know when you get a reply.', msg: 'Write a message…',
-        auto: 'Messages are translated automatically', needName: 'Please tell us your name first 🙂', err: 'Could not send. Please try again.', today: 'Today', yesterday: 'Yesterday',
+        name: 'Your name', contact: "Mobile number", hint: "Your mobile number works as a temporary account, so you can continue this conversation later on any device. We don't send SMS.", msg: 'Write a message…',
+        auto: 'Messages are translated automatically', needName: 'Please tell us your name first 🙂', err: 'Could not send. Please try again.', email: "Email (optional)", resumeAsk: "Already talked to us?", resumeLink: "Continue conversation", resumeTitle: "Continue your conversation", resumeHint: "Enter the same mobile number you used before. Your new messages go to the same conversation. For your privacy, earlier messages are not shown here.", newConv: "Start a new conversation", needPhone: "Please enter your mobile number with area code 🙂", resumed: `Conversation continued. For your privacy, earlier messages stay saved with ${A}.`,
+        today: 'Today', yesterday: 'Yesterday',
         chips: [['💍 Wedding', "Hi! I'd like a quote for a wedding."], ['🥂 Corporate event', "Hi! I'd like a quote for a corporate event."], ['🎂 Birthday', "Hi! I'd like a quote for a birthday party."], ['🎻 Other', "Hi! I'd like some information about your services."]] },
   pt: { status: 'Normalmente responde em poucos minutos', welcome: `Oi! 👋 Obrigado por falar com o ${A}. Me conta um pouco sobre o seu evento: data, local e o que vai ser comemorado, que eu te respondo por aqui.`,
-        name: 'Seu nome', contact: 'E-mail ou WhatsApp (opcional)', hint: 'Para avisarmos quando você tiver resposta.', msg: 'Escreva uma mensagem…',
-        auto: 'As mensagens são traduzidas automaticamente', needName: 'Antes, diga seu nome 🙂', err: 'Não foi possível enviar. Tente de novo.', today: 'Hoje', yesterday: 'Ontem',
+        name: 'Seu nome', contact: "Celular", hint: "Seu celular funciona como uma conta temporária, para você continuar esta conversa depois, em qualquer aparelho. Não enviamos SMS.", msg: 'Escreva uma mensagem…',
+        auto: 'As mensagens são traduzidas automaticamente', needName: 'Antes, diga seu nome 🙂', err: 'Não foi possível enviar. Tente de novo.', email: "E-mail (opcional)", resumeAsk: "Já conversou com a gente?", resumeLink: "Continuar conversa", resumeTitle: "Continuar sua conversa", resumeHint: "Digite o mesmo celular que você usou antes. Suas novas mensagens vão para a mesma conversa. Por privacidade, as mensagens anteriores não aparecem aqui.", newConv: "Começar uma conversa nova", needPhone: "Digite seu celular com DDD 🙂", resumed: `Conversa retomada. Por privacidade, as mensagens anteriores ficam guardadas com o ${A}.`,
+        today: 'Hoje', yesterday: 'Ontem',
         chips: [['💍 Casamento', 'Oi! Gostaria de um orçamento para um casamento.'], ['🥂 Evento corporativo', 'Oi! Gostaria de um orçamento para um evento corporativo.'], ['🎂 Aniversário', 'Oi! Gostaria de um orçamento para um aniversário.'], ['🎻 Outro', 'Oi! Gostaria de informações sobre os serviços.']] },
   es: { status: 'Suele responder en pocos minutos', welcome: `¡Hola! 👋 Gracias por escribir a ${A}. Cuéntame un poco sobre tu evento: la fecha, el lugar y qué se celebra, y te respondo por aquí.`,
-        name: 'Tu nombre', contact: 'Email o WhatsApp (opcional)', hint: 'Para avisarte cuando tengas respuesta.', msg: 'Escribe un mensaje…',
-        auto: 'Los mensajes se traducen automáticamente', needName: 'Primero dinos tu nombre 🙂', err: 'No se pudo enviar. Inténtalo de nuevo.', today: 'Hoy', yesterday: 'Ayer',
+        name: 'Tu nombre', contact: "Celular", hint: "Tu celular funciona como una cuenta temporal, para que puedas continuar esta conversación después, en cualquier dispositivo. No enviamos SMS.", msg: 'Escribe un mensaje…',
+        auto: 'Los mensajes se traducen automáticamente', needName: 'Primero dinos tu nombre 🙂', err: 'No se pudo enviar. Inténtalo de nuevo.', email: "Email (opcional)", resumeAsk: "¿Ya hablaste con nosotros?", resumeLink: "Continuar conversación", resumeTitle: "Continúa tu conversación", resumeHint: "Escribe el mismo celular que usaste antes. Tus nuevos mensajes van a la misma conversación. Por privacidad, los mensajes anteriores no se muestran aquí.", newConv: "Empezar una conversación nueva", needPhone: "Escribe tu celular con código de área 🙂", resumed: `Conversación retomada. Por privacidad, los mensajes anteriores quedan guardados con ${A}.`,
+        today: 'Hoy', yesterday: 'Ayer',
         chips: [['💍 Boda', '¡Hola! Quisiera una cotización para una boda.'], ['🥂 Evento corporativo', '¡Hola! Quisiera una cotización para un evento corporativo.'], ['🎂 Cumpleaños', '¡Hola! Quisiera una cotización para un cumpleaños.'], ['🎻 Otro', '¡Hola! Quisiera información sobre sus servicios.']] },
   fr: { status: 'Répond généralement en quelques minutes', welcome: `Bonjour ! 👋 Merci de contacter ${A}. Parlez-moi de votre événement : la date, le lieu et ce que vous célébrez, je vous réponds ici.`,
-        name: 'Votre nom', contact: 'E-mail ou WhatsApp (facultatif)', hint: 'Pour vous prévenir quand vous aurez une réponse.', msg: 'Écrivez un message…',
-        auto: 'Les messages sont traduits automatiquement', needName: 'Dites-nous d’abord votre nom 🙂', err: 'Envoi impossible. Réessayez.', today: 'Aujourd’hui', yesterday: 'Hier',
+        name: 'Votre nom', contact: "Numéro de mobile", hint: "Votre numéro de mobile sert de compte temporaire pour reprendre cette conversation plus tard, sur n’importe quel appareil. Nous n’envoyons pas de SMS.", msg: 'Écrivez un message…',
+        auto: 'Les messages sont traduits automatiquement', needName: 'Dites-nous d’abord votre nom 🙂', err: 'Envoi impossible. Réessayez.', email: "E-mail (facultatif)", resumeAsk: "Vous nous avez déjà écrit ?", resumeLink: "Reprendre la conversation", resumeTitle: "Reprendre votre conversation", resumeHint: "Saisissez le même numéro de mobile qu’avant. Vos nouveaux messages rejoignent la même conversation. Par confidentialité, les anciens messages ne sont pas affichés ici.", newConv: "Commencer une nouvelle conversation", needPhone: "Indiquez votre numéro de mobile avec l’indicatif 🙂", resumed: `Conversation reprise. Par confidentialité, les anciens messages restent enregistrés chez ${A}.`,
+        today: 'Aujourd’hui', yesterday: 'Hier',
         chips: [['💍 Mariage', 'Bonjour ! Je souhaiterais un devis pour un mariage.'], ['🥂 Événement d’entreprise', 'Bonjour ! Je souhaiterais un devis pour un événement d’entreprise.'], ['🎂 Anniversaire', 'Bonjour ! Je souhaiterais un devis pour un anniversaire.'], ['🎻 Autre', 'Bonjour ! Je souhaiterais des informations sur vos services.']] },
   it: { status: 'Di solito risponde in pochi minuti', welcome: `Ciao! 👋 Grazie per aver scritto a ${A}. Raccontami del tuo evento: la data, il luogo e cosa si festeggia, e ti rispondo qui.`,
-        name: 'Il tuo nome', contact: 'Email o WhatsApp (facoltativo)', hint: 'Per avvisarti quando ricevi una risposta.', msg: 'Scrivi un messaggio…',
-        auto: 'I messaggi vengono tradotti automaticamente', needName: 'Prima dicci il tuo nome 🙂', err: 'Invio non riuscito. Riprova.', today: 'Oggi', yesterday: 'Ieri',
+        name: 'Il tuo nome', contact: "Numero di cellulare", hint: "Il tuo cellulare funziona come un account temporaneo, così puoi continuare questa conversazione più tardi, da qualsiasi dispositivo. Non inviamo SMS.", msg: 'Scrivi un messaggio…',
+        auto: 'I messaggi vengono tradotti automaticamente', needName: 'Prima dicci il tuo nome 🙂', err: 'Invio non riuscito. Riprova.', email: "Email (facoltativa)", resumeAsk: "Ci hai già scritto?", resumeLink: "Continua la conversazione", resumeTitle: "Continua la tua conversazione", resumeHint: "Inserisci lo stesso cellulare usato prima. I nuovi messaggi vanno nella stessa conversazione. Per privacy, i messaggi precedenti non vengono mostrati qui.", newConv: "Inizia una nuova conversazione", needPhone: "Inserisci il tuo cellulare con prefisso 🙂", resumed: `Conversazione ripresa. Per privacy, i messaggi precedenti restano salvati presso ${A}.`,
+        today: 'Oggi', yesterday: 'Ieri',
         chips: [['💍 Matrimonio', 'Ciao! Vorrei un preventivo per un matrimonio.'], ['🥂 Evento aziendale', 'Ciao! Vorrei un preventivo per un evento aziendale.'], ['🎂 Compleanno', 'Ciao! Vorrei un preventivo per un compleanno.'], ['🎻 Altro', 'Ciao! Vorrei informazioni sui vostri servizi.']] },
   de: { status: 'Antwortet meist innerhalb weniger Minuten', welcome: `Hallo! 👋 Danke, dass Sie ${A} kontaktieren. Erzählen Sie mir von Ihrer Veranstaltung: Datum, Ort und Anlass – ich antworte hier.`,
-        name: 'Ihr Name', contact: 'E-Mail oder WhatsApp (optional)', hint: 'Damit wir Sie bei einer Antwort benachrichtigen können.', msg: 'Nachricht schreiben…',
-        auto: 'Nachrichten werden automatisch übersetzt', needName: 'Bitte nennen Sie zuerst Ihren Namen 🙂', err: 'Senden fehlgeschlagen. Bitte erneut versuchen.', today: 'Heute', yesterday: 'Gestern',
+        name: 'Ihr Name', contact: "Handynummer", hint: "Ihre Handynummer dient als vorübergehendes Konto, damit Sie dieses Gespräch später auf jedem Gerät fortsetzen können. Wir senden keine SMS.", msg: 'Nachricht schreiben…',
+        auto: 'Nachrichten werden automatisch übersetzt', needName: 'Bitte nennen Sie zuerst Ihren Namen 🙂', err: 'Senden fehlgeschlagen. Bitte erneut versuchen.', email: "E-Mail (optional)", resumeAsk: "Schon mit uns geschrieben?", resumeLink: "Gespräch fortsetzen", resumeTitle: "Gespräch fortsetzen", resumeHint: "Geben Sie dieselbe Handynummer wie zuvor ein. Neue Nachrichten landen im selben Gespräch. Aus Datenschutzgründen werden frühere Nachrichten hier nicht angezeigt.", newConv: "Neues Gespräch beginnen", needPhone: "Bitte geben Sie Ihre Handynummer mit Vorwahl ein 🙂", resumed: `Gespräch fortgesetzt. Aus Datenschutzgründen bleiben frühere Nachrichten bei ${A} gespeichert.`,
+        today: 'Heute', yesterday: 'Gestern',
         chips: [['💍 Hochzeit', 'Hallo! Ich hätte gern ein Angebot für eine Hochzeit.'], ['🥂 Firmenevent', 'Hallo! Ich hätte gern ein Angebot für ein Firmenevent.'], ['🎂 Geburtstag', 'Hallo! Ich hätte gern ein Angebot für einen Geburtstag.'], ['🎻 Sonstiges', 'Hallo! Ich hätte gern Informationen zu Ihren Leistungen.']] }
 };
 const qLang = new URLSearchParams(location.search).get('lang');
@@ -136,7 +146,7 @@ $('input').placeholder = t.msg;
 $('demo').hidden = !D.DEMO;
 if (CONFIG.whatsapp) { $('wa').href = 'https://wa.me/' + CONFIG.whatsapp.replace(/\D/g, ''); $('wa').style.display = 'flex'; }
 
-let cid = null, conv = null, msgs = [], pending = [];
+let cid = null, conv = null, msgs = [], pending = [], resumeMode = false;
 const fmtTime = ts => new Intl.DateTimeFormat(navLang, { hour: 'numeric', minute: '2-digit' }).format(ts);
 function dayLabel(ts) {
   const d = new Date(ts), now = new Date();
@@ -152,13 +162,24 @@ function render() {
   const box = $('msgs');
   const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
   let html = `<div class="row them"><div class="bubble welcome">${D.esc(t.welcome)}</div></div>`;
-  if (!conv) {
+  if (!conv && resumeMode) {
+    html += `<div class="intro">
+      <h3>${D.esc(t.resumeTitle)}</h3>
+      <label for="phone">${D.esc(t.contact)}</label><input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+1 407 555 0123">
+      <small>${D.esc(t.resumeHint)}</small>
+      <span class="resume"><button type="button" id="toNew">${D.esc(t.newConv)}</button></span>
+    </div>`;
+  } else if (!conv) {
     html += `<div class="intro">
       <label for="name">${D.esc(t.name)}</label><input id="name" autocomplete="name" value="${D.esc(sessionStorage.getItem('ss_name') || '')}">
-      <label for="contact">${D.esc(t.contact)}</label><input id="contact" autocomplete="email" value="${D.esc(sessionStorage.getItem('ss_contact') || '')}">
+      <label for="phone">${D.esc(t.contact)}</label><input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+1 407 555 0123" value="${D.esc(sessionStorage.getItem('ss_phone') || '')}">
+      <label for="email">${D.esc(t.email)}</label><input id="email" type="email" inputmode="email" autocapitalize="off" autocomplete="email" value="${D.esc(sessionStorage.getItem('ss_email') || '')}">
       <small>${D.esc(t.hint)}</small>
       <div class="chips">${t.chips.map((c, i) => `<button type="button" class="chip" data-chip="${i}">${D.esc(c[0].replace(/^\S+\s/, ''))}</button>`).join('')}</div>
+      <span class="resume">${D.esc(t.resumeAsk)} <button type="button" id="toResume">${D.esc(t.resumeLink)}</button></span>
     </div>`;
+  } else if (conv.resumed) {
+    html += `<div class="sysnote">↻ ${D.esc(t.resumed)}</div>`;
   }
   let lastDay = '';
   for (const m of [...msgs, ...pending]) {
@@ -169,9 +190,11 @@ function render() {
     html += `<div class="row ${me ? 'me' : 'them'}${m.pending ? ' pending' : ''}"><div class="bubble">${D.esc(text)}<span class="meta">${fmtTime(m.createdAt)}</span></div></div>`;
   }
   // preserva o que a pessoa já digitou na apresentação
-  const keep = ['name', 'contact'].map(id => [id, $(id)?.value]);
+  const keep = ['name', 'phone', 'email'].map(id => [id, $(id)?.value]);
   box.innerHTML = html;
   keep.forEach(([id, v]) => { if (v != null && $(id)) $(id).value = v; });
+  $('toResume') && ($('toResume').onclick = () => { resumeMode = true; render(); $('phone')?.focus(); });
+  $('toNew') && ($('toNew').onclick = () => { resumeMode = false; render(); });
   box.querySelectorAll('[data-chip]').forEach(b => b.onclick = () => {
     const inp = $('input'); inp.value = t.chips[+b.dataset.chip][1]; grow(); inp.focus();
   });
@@ -192,17 +215,23 @@ $('form').addEventListener('submit', async e => {
   const text = $('input').value.trim();
   if (!text || !cid) return;
   const isNew = !conv;
-  let name = conv?.name, contact = conv?.contact || '';
+  let name = conv?.name || '', contact = conv?.contact || '', phone = conv?.phone || '', email = conv?.email || '', key = conv?.phoneKey || '';
+  const resuming = isNew && resumeMode;
   if (isNew) {
-    name = $('name').value.trim(); contact = $('contact').value.trim();
-    if (!name) { toast(t.needName); $('name').focus(); return; }
-    try { sessionStorage.setItem('ss_name', name); sessionStorage.setItem('ss_contact', contact); } catch {}
+    phone = $('phone').value.trim(); key = D.phoneKey(phone);
+    if (!resuming) {
+      name = $('name').value.trim(); email = $('email').value.trim();
+      if (!name) { toast(t.needName); $('name').focus(); return; }
+    }
+    if (!key) { toast(t.needPhone); $('phone').focus(); return; }
+    contact = [phone, email].filter(Boolean).join(' · ');
+    try { sessionStorage.setItem('ss_name', name); sessionStorage.setItem('ss_phone', phone); sessionStorage.setItem('ss_email', email); } catch {}
   }
   const now = Date.now();
   const p = { from: 'visitor', text, createdAt: now, pending: true };
   pending.push(p); $('input').value = ''; grow(); render();
   try {
-    if (isNew) await D.saveConversation(cid, { name, contact, navLang, lang: navLang, createdAt: now, updatedAt: now, lastText: text, lastFrom: 'visitor', unreadAdmin: true, visitorSeenAt: now });
+    if (isNew) await D.saveConversation(cid, { name, contact, phone, email, phoneKey: key, ...(resuming ? { resumed: true } : {}), navLang, lang: navLang, createdAt: now, updatedAt: now, lastText: text, lastFrom: 'visitor', unreadAdmin: true, visitorSeenAt: now });
     const mid = await D.addMessage(cid, { from: 'visitor', text, createdAt: now });
     pending = pending.filter(x => x !== p); render();
     // traduz para português e avisa o músico
@@ -210,13 +239,13 @@ $('form').addEventListener('submit', async e => {
     const lang = r.lang || conv?.lang || navLang;
     await D.updateMessage(cid, mid, { lang, textPt: r.translation });
     await D.saveConversation(cid, { lang, updatedAt: Date.now(), lastText: r.translation, lastFrom: 'visitor', unreadAdmin: true });
-    D.notifyAdmin({ title: name, body: r.translation, tag: cid, url: 'admin.html#c=' + cid });
+    D.notifyAdmin({ title: name || phone, body: r.translation, tag: cid, url: 'admin.html#c=' + cid });
     const lastMail = conv?.lastAdminEmailAt || 0;
     if (isNew || Date.now() - lastMail > 15 * 60e3) {
       D.saveConversation(cid, { lastAdminEmailAt: Date.now() });
       D.sendEmail({
-        to_email: CONFIG.notifyEmail, to_name: A, from_name: name,
-        subject: `${isNew ? 'Nova conversa' : 'Nova mensagem'} de ${name}`,
+        to_email: CONFIG.notifyEmail, to_name: A, from_name: name || phone,
+        subject: `${resuming ? 'Cliente voltou' : isNew ? 'Nova conversa' : 'Nova mensagem'} de ${name || phone}`,
         message: r.translation + (lang !== 'pt' ? `\n\n(Original em ${D.langName(lang)}: ${text})` : '') + (contact ? `\n\nContato: ${contact}` : ''),
         link: new URL('admin.html#c=' + cid, location.href).href
       });
@@ -228,7 +257,11 @@ $('form').addEventListener('submit', async e => {
   }
 });
 
-function seen() { if (conv && document.visibilityState === 'visible') D.saveConversation(cid, { visitorSeenAt: Date.now(), unreadVisitor: false }); }
+let lastSeen = 0;
+function seen() {
+  if (!conv || document.visibilityState !== 'visible' || Date.now() - lastSeen < 3000) return;
+  lastSeen = Date.now(); D.saveConversation(cid, { visitorSeenAt: lastSeen, unreadVisitor: false });
+}
 
 (async () => {
   try {
