@@ -1009,7 +1009,7 @@ function gcalSection() {
       <p><span class="gok">Conectado ✓</span> · ${gevents.length} compromisso${gevents.length === 1 ? '' : 's'} do Google aparecem na Agenda, em azul.${gState.error ? `<br><span style="color:var(--bad)">${esc(gState.error)}</span>` : ''}</p>
       <div class="row-btns"><button class="btn" id="gRefresh">Atualizar agora</button><button class="btn danger" id="gOff">Desconectar</button></div>`;
   return `<div class="gsub">Do Google para o app</div>
-      <p>Mostra os compromissos do Google Agenda dele na Agenda do app, e avisa se for marcar um evento num dia ocupado.</p>
+      <p>Mostra os compromissos do seu Google Agenda na Agenda do app e avisa se você for marcar um evento num dia ocupado.</p>
       <div class="f"><input id="gUrl" placeholder="Cole aqui o endereço secreto (termina em .ics)" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
       <div class="row-btns"><button class="btn pri" id="gOn">Conectar</button><button class="btn" id="gWhere">Onde acho?</button></div>`;
 }
@@ -1032,13 +1032,13 @@ function bindGcalSection() {
     } catch (e) { toast(e.message); $('gOn').disabled = false; }
   });
   $('gWhere') && ($('gWhere').onclick = () => openSheet(`<h2>Endereço secreto do Google Agenda</h2><ol class="howto">
-      <li>No <b>computador</b>, abra <b>calendar.google.com</b> com a conta Google dele. (No app do Google Agenda do celular essa opção não existe.)</li>
-      <li>À esquerda, em <b>Minhas agendas</b>, passe o mouse na agenda dele, clique nos <b>três pontinhos ⋮</b> e em <b>Configurações e compartilhamento</b>.</li>
+      <li>No <b>computador</b>, abra <b>calendar.google.com</b> com a sua conta Google. (No app do Google Agenda do celular essa opção não existe.)</li>
+      <li>À esquerda, em <b>Minhas agendas</b>, passe o mouse na sua agenda, clique nos <b>três pontinhos ⋮</b> e em <b>Configurações e compartilhamento</b>.</li>
       <li>Desça até <b>Integrar agenda</b>.</li>
       <li>Copie o <b>Endereço secreto no formato iCal</b> (termina em <b>basic.ics</b>).</li>
       <li>Cole aqui no app e toque em <b>Conectar</b>. Dica: mande o link para você mesmo no WhatsApp para colar no celular.</li>
     </ol>
-    <p style="color:var(--muted);font-size:12.5px;margin:6px 2px 0">Esse endereço é secreto: quem tiver ele vê a agenda. Se vazar, no mesmo lugar do Google dá para "Redefinir" e colar o novo aqui.</p>`));
+    <p style="color:var(--muted);font-size:12.5px;margin:6px 2px 0">Esse endereço é secreto: quem tiver esse endereço vê a agenda. Se vazar, no mesmo lugar do Google dá para "Redefinir" e colar o novo aqui.</p>`));
 }
 
 /* ───── Google Agenda: o app manda os eventos para o Worker, que publica um link de agenda (.ics) ───── */
@@ -1098,7 +1098,7 @@ function bindCalendarCard() {
   $('iAdd').onclick = () => go('i');
   $('calHow').onclick = () => {
     openSheet(`<h2>Agenda no Google e no iPhone</h2><ol class="howto">
-      <li><b>＋ Google</b> abre o Google Agenda perguntando se quer adicionar a agenda "${esc(CONFIG.artistName)}". Confirme com a conta Google do músico. Ela aparece no app do Google Agenda do celular também.</li>
+      <li><b>＋ Google</b> abre o Google Agenda perguntando se quer adicionar a agenda "${esc(CONFIG.artistName)}". Confirme com a sua conta Google. Ela aparece no app do Google Agenda do celular também.</li>
       <li><b>＋ iPhone</b> abre o Calendário do iPhone para assinar. Toque em <b>Assinar</b> e depois em <b>OK</b>.</li>
       <li>Daí em diante é automático: tudo que for criado ou mudado aqui no app vai para lá.</li>
       <li>O iPhone atualiza em minutos (em Ajustes ▸ Calendário ▸ Contas ▸ Buscar, deixe "A cada 15 minutos"). O Google atualiza agendas assinadas a cada algumas horas: é limite do Google.</li>
