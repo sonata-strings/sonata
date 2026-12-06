@@ -39,7 +39,7 @@ Enquanto o `config.js` estiver sem as chaves do Firebase, o app roda em **modo d
    - `FIREBASE_API_KEY`: a mesma apiKey do Firebase
    - `ALLOWED_ORIGINS`: `https://sonata-strings.github.io`
    - `FIREBASE_PROJECT_ID`: `sonata-strings` (o projectId do Firebase)
-6. Copie a URL do Worker (`https://sonata-chat.piefection.workers.dev`) para `workerUrl` no `config.js`.
+6. Copie a URL do Worker (`https://sonata-chat.flydroneprojects.workers.dev`) para `workerUrl` no `config.js`.
 
 As chaves de push (VAPID) são criadas sozinhas na primeira vez. A tradução usa o Workers AI, que tem uma cota grátis diária.
 

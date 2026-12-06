@@ -31,8 +31,8 @@ export const CONFIG = {
   currency: 'USD',
 
   // Worker do Cloudflare (tradução + push), sem barra no final
-  // ex.: 'https://sonata-chat.piefection.workers.dev'
-  workerUrl: '',
+  // Worker sonata-chat (conta Cloudflare: flydroneprojects)
+  workerUrl: 'https://sonata-chat.flydroneprojects.workers.dev',
 
   // Firebase ▸ Configurações do projeto ▸ Seus apps ▸ Web
   firebase: {
