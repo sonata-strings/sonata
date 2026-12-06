@@ -159,7 +159,12 @@
   .f label { display: block; font-size: 12.5px; color: var(--muted); margin: 0 0 4px 2px; font-weight: 500; }
   .f input, .f select, .f textarea { width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); outline: none; min-height: 46px; }
   .f input:focus, .f select:focus, .f textarea:focus { border-color: var(--accent); }
-  .f2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .f2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .f2 > * { min-width: 0; }
+  .f input[type=date], .f input[type=time] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; text-align: left; }
+  .f input::-webkit-date-and-time-value { text-align: left; }
+  .clinks { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 4px; }
+  .clinks .chip { font-size: 13px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); color: var(--gold, #d1ab62); text-decoration: none; }
   .seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: var(--surface-2); border-radius: 12px; padding: 4px; }
   .seg button { border: 0; background: none; border-radius: 9px; padding: 8px 2px; font-size: 12.5px; font-weight: 500; color: var(--muted); }
   .seg button.on { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
@@ -721,6 +726,10 @@ function renderAgenda() {
 const TYPES = ['Casamento', 'Cerimônia', 'Aniversário', 'Corporativo', 'Jantar / Restaurante', 'Outro'];
 function openEventForm(ev) {
   const e = { status: 'consulta', type: 'Casamento', date: selDay || todayStr(), ...ev };
+  // contato antigo (campo único) ou vindo do chat: separa em telefone / e-mail
+  if (e.contact && !e.phone && !e.email) {
+    if (/@/.test(e.contact)) e.email = e.contact.trim(); else if (/\d{6,}/.test(e.contact.replace(/\D/g, ''))) e.phone = e.contact.trim();
+  }
   openSheet(`<h2>${e.id ? 'Editar evento' : 'Novo evento'}</h2>
     <form id="evForm">
       <div class="f"><label>Situação</label><div class="seg" id="seg">${Object.entries(STATUS).map(([k, v]) => `<button type="button" data-st="${k}" class="${e.status === k ? 'on' : ''}">${v.replace('Em negociação', 'Negociando')}</button>`).join('')}</div></div>
@@ -735,9 +744,10 @@ function openEventForm(ev) {
         <div class="f"><label>Fim</label><input name="end" type="time" value="${esc(e.end || '')}"></div>
       </div>
       <div class="f"><label>Local</label><input name="location" placeholder="Endereço ou nome do local" value="${esc(e.location || '')}"></div>
+      <div class="f"><label>Cliente</label><input name="client" placeholder="Nome do cliente" value="${esc(e.client || '')}"></div>
       <div class="f2">
-        <div class="f"><label>Cliente</label><input name="client" value="${esc(e.client || '')}"></div>
-        <div class="f"><label>Contato</label><input name="contact" value="${esc(e.contact || '')}"></div>
+        <div class="f"><label>Telefone / WhatsApp</label><input name="phone" type="tel" inputmode="tel" placeholder="+1 407…" value="${esc(e.phone || '')}"></div>
+        <div class="f"><label>E-mail</label><input name="email" type="email" inputmode="email" autocapitalize="off" placeholder="cliente@…" value="${esc(e.email || '')}"></div>
       </div>
       <div class="pay">
         <div class="pay-h"><b>Pagamento</b><span id="paySum"></span></div>
@@ -805,6 +815,7 @@ function openEventForm(ev) {
     const f = Object.fromEntries(new FormData(form));
     const payments = pays.filter(p => +p.amount > 0).map(p => ({ label: p.label, amount: +p.amount, paid: !!p.paid, date: p.paid ? (p.date || todayStr()) : '' }));
     const data = { ...e, ...f, status, payments, fee: f.fee === '' ? null : +f.fee };
+    data.contact = [data.phone, data.email].filter(Boolean).join(' · ');
     delete data.depositPaid; delete data.pamount; delete data.pdate;
     if (!data.title) data.title = data.type + (data.client ? ' — ' + data.client : '');
     await D.saveEvent(data);
@@ -822,7 +833,7 @@ function icsFor(e) {
     'UID:' + e.id + '@sonata-strings', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z',
     e.start ? 'DTSTART:' + dt(e.date, e.start) : 'DTSTART;VALUE=DATE:' + e.date.replace(/-/g, ''),
     e.start ? 'DTEND:' + dt(e.date, endT) : '',
-    'SUMMARY:' + escI(e.title), 'LOCATION:' + escI(e.location), 'DESCRIPTION:' + escI([e.client, e.contact, e.notes].filter(Boolean).join('\n')),
+    'SUMMARY:' + escI(e.title), 'LOCATION:' + escI(e.location), 'DESCRIPTION:' + escI([e.client, e.phone || (!e.email && e.contact), e.email, e.notes].filter(Boolean).join('\n')),
     'END:VEVENT', 'END:VCALENDAR'].filter(Boolean);
   return lines.join('\r\n');
 }
@@ -830,9 +841,18 @@ function gcalUrl(e) {
   const dt = (t) => e.date.replace(/-/g, '') + (t ? 'T' + t.replace(':', '') + '00' : '');
   const dates = e.start ? dt(e.start) + '/' + dt(e.end || e.start) : dt() + '/' + dt();
   return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(e.title || '') + '&dates=' + dates +
-    '&location=' + encodeURIComponent(e.location || '') + '&details=' + encodeURIComponent([e.client, e.contact, e.notes].filter(Boolean).join('\n'));
+    '&location=' + encodeURIComponent(e.location || '') + '&details=' + encodeURIComponent([e.client, e.phone || (!e.email && e.contact), e.email, e.notes].filter(Boolean).join('\n'));
 }
 
+function contactLinks(e) {
+  const phone = e.phone || (!e.email && e.contact && !/@/.test(e.contact) ? e.contact : '');
+  const email = e.email || (!e.phone && e.contact && /@/.test(e.contact) ? e.contact : '');
+  const digits = String(phone).replace(/\D/g, '');
+  const parts = [];
+  if (phone) parts.push(`<small>${esc(phone)}</small><span class="clinks">${digits.length >= 8 ? `<a class="chip" href="https://wa.me/${digits}" target="_blank" rel="noopener">WhatsApp</a>` : ''}<a class="chip" href="tel:${esc(phone.replace(/[^\d+]/g, ''))}">Ligar</a></span>`);
+  if (email) parts.push(`<small>${esc(email)}</small><span class="clinks"><a class="chip" href="mailto:${esc(email)}">E-mail</a></span>`);
+  return parts.join('');
+}
 function openEventDetail(id) {
   const e = events.find(x => x.id === id); if (!e) return;
   const d = parseYmd(e.date);
@@ -842,7 +862,7 @@ function openEventDetail(id) {
     <div class="dl">
       ${ICON.cal}<div>${esc(fmt(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}${e.start ? `<small>${esc(e.start)}${e.end ? ' – ' + esc(e.end) : ''}</small>` : ''}</div>
       ${e.location ? `${ICON.pin}<div><a href="https://maps.apple.com/?q=${encodeURIComponent(e.location)}" target="_blank" rel="noopener" style="color:inherit">${esc(e.location)}</a><small>Toque para abrir no mapa</small></div>` : ''}
-      ${e.client || e.contact ? `${ICON.user}<div>${esc(e.client || '')}<small>${esc(e.contact || '')}</small></div>` : ''}
+      ${e.client || e.contact || e.phone || e.email ? `${ICON.user}<div>${esc(e.client || 'Cliente')}${contactLinks(e)}</div>` : ''}
       ${payDetail(e)}
       ${e.notes ? `${ICON.note}<div style="white-space:pre-wrap">${esc(e.notes)}</div>` : ''}
     </div>
