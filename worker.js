@@ -4,6 +4,7 @@
 //  • /notify     → manda push para o iPhone do músico
 //  • /subscribe, /test, /badge → só quem está logado e faz parte da equipe
 //  • /cal/sync, /cal/link → o app manda a agenda; /cal/<chave>.ics → agenda assinada (Google / iPhone)
+//  • /gcal/set, /gcal/clear, /gcal/raw → o app lê a agenda do Google (endereço secreto iCal)
 //
 //  Ligações (Settings ▸ Bindings):
 //    AI    → Workers AI
@@ -98,6 +99,27 @@ export default {
         let key = await env.SUBS.get('cal:key');
         if (!key || body.reset) { key = randKey(); await env.SUBS.put('cal:key', key); }
         return json({ url: url.origin + '/cal/' + key + '.ics' });
+      }
+      // ── agenda do Google → app (só administradores; quem é "só consulta" não vê a agenda pessoal) ──
+      if (p.startsWith('/gcal/')) {
+        if (who.role !== 'admin') return json({ error: 'só administradores' }, 403);
+        if (p === '/gcal/set') {
+          const u = String(body.url || '').trim().replace(/^webcal:/i, 'https:');
+          if (!/^https:\/\/[^\s]+$/i.test(u) || u.length > 600) return json({ error: 'Link inválido' }, 400);
+          const r = await fetch(u, { headers: { 'user-agent': 'SonataStrings/1.0' } });
+          const t = r.ok ? await r.text() : '';
+          if (!t.includes('BEGIN:VCALENDAR')) return json({ error: 'Esse link não é de uma agenda (.ics). Copie o "Endereço secreto no formato iCal".' }, 400);
+          await env.SUBS.put('gcal:url', u);
+          return json({ ok: true });
+        }
+        if (p === '/gcal/clear') { await env.SUBS.delete('gcal:url'); return json({ ok: true }); }
+        if (p === '/gcal/raw') {
+          const u = await env.SUBS.get('gcal:url');
+          if (!u) return json({ connected: false });
+          const r = await fetch(u, { headers: { 'user-agent': 'SonataStrings/1.0' }, cf: { cacheTtl: 120, cacheEverything: true } });
+          if (!r.ok) return json({ connected: true, error: 'O Google não respondeu (' + r.status + '). Se o endereço secreto foi trocado, cole o novo.' });
+          return json({ connected: true, ics: await r.text() });
+        }
       }
       if (p === '/cal/sync') {
         if (who.role !== 'admin') return json({ error: 'só administradores' }, 403);

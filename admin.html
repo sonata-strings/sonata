@@ -231,6 +231,12 @@
   @media (prefers-reduced-motion: no-preference) { .bell svg { animation: ring 2.6s ease-in-out infinite; transform-origin: 50% 10%; } @keyframes ring { 0%, 70%, 100% { transform: rotate(0); } 75% { transform: rotate(12deg); } 85% { transform: rotate(-10deg); } 92% { transform: rotate(5deg); } } }
   .howto { padding-left: 22px; margin: 0 0 8px; line-height: 1.55; }
   .howto li { margin-bottom: 10px; }
+  /* compromissos que vêm do Google Agenda */
+  .item.ev.gcal { opacity: .92; }
+  .item.ev.gcal .date b { color: var(--muted); }
+  .pill.gpill { color: #9fb6d6; background: color-mix(in srgb, #9fb6d6 13%, transparent); }
+  .gsub { font-size: 13px; color: var(--muted); margin: 14px 0 6px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .gok { color: var(--ok); font-weight: 600; }
   /* Clientes: lista estilo Todoist */
   .stage-h { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: none; padding: 16px 4px 8px; color: var(--ink); text-align: left; }
   .stage-h b { font-family: var(--font-display); font-size: 21px; font-weight: 600; }
@@ -383,6 +389,7 @@
 <script type="module">
 import { CONFIG } from './config.js';
 import * as D from './data.js';
+import { parseIcs } from './gcal.js';
 const { esc } = D;
 const $ = id => document.getElementById(id);
 const ICON = {
@@ -507,6 +514,8 @@ function boot() {
   if (canEdit()) D.watchTeam(list => { team = list; if (tab === 'ajustes') renderAjustes(); });
   renderAjustes();
   refreshPush();
+  loadGcal();
+  setInterval(() => { if (document.visibilityState === 'visible') loadGcal(); }, 5 * 60e3);
   document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
   $('fab').onclick = () => tab === 'clientes' ? openLeadForm() : openEventForm({});
   const h = location.hash;
@@ -526,7 +535,7 @@ function setTab(t) {
   $('fab').hidden = !(t === 'agenda' || t === 'clientes') || !canEdit();
   $('fab').setAttribute('aria-label', t === 'clientes' ? 'Novo cliente' : 'Novo evento');
   if (t === 'clientes') renderLeads();
-  if (t === 'agenda') renderAgenda();
+  if (t === 'agenda') { renderAgenda(); loadGcal(); }
   if (t === 'ajustes') renderAjustes();
   scrollTo(0, 0);
 }
@@ -751,6 +760,8 @@ function renderAgenda() {
   const monthLeft = monthConf.reduce((s, e) => s + payInfo(e).left, 0);
   const byDay = {};
   events.forEach(e => { (byDay[e.date] ||= []).push(e); });
+  const gList = gVisible();
+  gList.forEach(g => { (byDay[g.date] ||= []).push({ ...g, status: 'google' }); });
 
   // calendário
   const start = new Date(calCursor); start.setDate(1 - start.getDay());
@@ -759,11 +770,11 @@ function renderAgenda() {
     const d = new Date(start); d.setDate(start.getDate() + i);
     if (i >= 35 && d.getMonth() !== calCursor.getMonth()) break;
     const k = ymd(d), evs = byDay[k] || [];
-    cells += `<button data-day="${k}" class="${d.getMonth() !== calCursor.getMonth() ? 'out' : ''}${k === today ? ' today' : ''}${k === selDay ? ' sel' : ''}"><span>${d.getDate()}</span><span class="dots">${evs.slice(0, 3).map(e => `<i style="background:${STCOLOR[e.status] || 'var(--muted)'}"></i>`).join('')}</span></button>`;
+    cells += `<button data-day="${k}" class="${d.getMonth() !== calCursor.getMonth() ? 'out' : ''}${k === today ? ' today' : ''}${k === selDay ? ' sel' : ''}"><span>${d.getDate()}</span><span class="dots">${evs.slice(0, 3).map(e => `<i style="background:${e.status === 'google' ? '#9fb6d6' : STCOLOR[e.status] || 'var(--muted)'}"></i>`).join('')}</span></button>`;
   }
 
   // lista
-  let list = events.slice().sort((a, b) => (a.date + (a.start || '')).localeCompare(b.date + (b.start || '')));
+  let list = [...events, ...gList.map(g => ({ ...g, _g: true }))].sort((a, b) => (a.date + (a.start || '')).localeCompare(b.date + (b.start || '')));
   let heading;
   if (selDay) { list = list.filter(e => e.date === selDay); heading = fmt(parseYmd(selDay), { weekday: 'long', day: 'numeric', month: 'long' }); }
   else if (showPast) { list = list.filter(e => e.date < today).reverse(); heading = 'Eventos passados'; }
@@ -774,6 +785,17 @@ function renderAgenda() {
     const d = parseYmd(e.date), mm = e.date.slice(0, 7);
     if (!selDay && mm !== lastMonth) { if (items) items += '</div>'; items += `<div class="sec-h"><h2>${esc(fmt(d, { month: 'long', year: 'numeric' }))}</h2></div><div class="card list">`; lastMonth = mm; }
     else if (selDay && !items) items += '<div class="card list">';
+    if (e._g) {
+      items += `<button class="item ev gcal" data-g="${esc(e.id)}">
+      <div class="date"><b>${d.getDate()}</b><small>${esc(fmt(d, { weekday: 'short' }).replace('.', ''))}</small></div>
+      <div class="grow">
+        <div class="t">${esc(e.title)}</div>
+        <div class="s">${esc([e.allDay ? 'Dia inteiro' : e.start + (e.end ? '–' + e.end : ''), e.location].filter(Boolean).join(' · '))}</div>
+        <div class="l2" style="margin-top:6px"><span class="pill gpill">Google Agenda</span></div>
+      </div>
+    </button>`;
+      continue;
+    }
     items += `<button class="item ev ${esc(e.status)}" data-ev="${esc(e.id)}">
       <div class="date"><b>${d.getDate()}</b><small>${esc(fmt(d, { weekday: 'short' }).replace('.', ''))}</small></div>
       <div class="grow">
@@ -805,6 +827,7 @@ function renderAgenda() {
   $('clearDay') && ($('clearDay').onclick = () => { selDay = null; renderAgenda(); });
   $('togglePast') && ($('togglePast').onclick = () => { showPast = !showPast; renderAgenda(); });
   box.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => openEventDetail(b.dataset.ev));
+  box.querySelectorAll('[data-g]').forEach(b => b.onclick = () => openGcalItem(b.dataset.g));
 }
 
 /* ───── CLIENTES (lista estilo Todoist) ─────
@@ -945,6 +968,79 @@ function openLeadForm() {
   };
 }
 
+/* ───── Google Agenda → app: o Worker busca o "endereço secreto iCal" e o app lê aqui ───── */
+let gevents = [], gState = { connected: null, at: 0, error: '', loading: false };
+const DEMO_G = () => { const t = new Date(), k = n => { const x = new Date(t); x.setDate(t.getDate() + n); return ymd(x); };
+  return [{ id: 'g1', date: k(1), start: '09:00', end: '10:00', title: 'Aula de violino – Pedro', location: '', notes: '' }, { id: 'g2', date: k(2), start: '19:30', end: '21:00', title: 'Jantar com a família', location: 'Winter Park', notes: '' }, { id: 'g3', date: k(4), start: '', end: '', allDay: true, title: 'Viagem', location: '', notes: '' }]; };
+function gVisible() { const imported = new Set(events.map(e => e.gcalId).filter(Boolean)); return gevents.filter(g => !imported.has(g.id)); }
+async function loadGcal(force) {
+  if (!canEdit()) return;
+  if (D.DEMO) { let on = false; try { on = !!localStorage.getItem('sonata_demo_gcal'); } catch {} gState.connected = on; gevents = on ? DEMO_G() : []; }
+  else {
+    if (!CONFIG.workerUrl || gState.loading || (!force && Date.now() - gState.at < 3 * 60e3)) return;
+    gState.loading = true;
+    try {
+      const r = await D.workerAdmin('/gcal/raw');
+      gState.connected = !!r.connected; gState.error = r.error || '';
+      if (r.ics) { const now = Date.now(); gevents = parseIcs(r.ics, Intl.DateTimeFormat().resolvedOptions().timeZone, now - 60 * 864e5, now + 400 * 864e5); }
+      else if (!r.connected) gevents = [];
+      gState.at = Date.now();
+    } catch (e) { gState.error = e.message; } finally { gState.loading = false; }
+  }
+  if (tab === 'agenda') renderAgenda();
+  if (tab === 'ajustes') renderAjustes();
+}
+function openGcalItem(id) {
+  const g = gevents.find(x => x.id === id); if (!g) return;
+  openSheet(`<span class="pill gpill">Google Agenda</span>
+    <h2 style="margin-top:8px">${esc(g.title)}</h2>
+    <div class="dl">
+      ${ICON.cal}<div>${esc(fmt(parseYmd(g.date), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}<small>${g.allDay ? 'Dia inteiro' : esc(g.start + (g.end ? ' – ' + g.end : ''))}</small></div>
+      ${g.location ? `${ICON.pin}<div><a href="https://maps.apple.com/?q=${encodeURIComponent(g.location)}" target="_blank" rel="noopener" style="color:inherit">${esc(g.location)}</a></div>` : ''}
+      ${g.notes ? `${ICON.note}<div style="white-space:pre-wrap">${esc(g.notes)}</div>` : ''}
+    </div>
+    <p style="color:var(--muted);font-size:13.5px;margin:0 0 14px">Este compromisso está no Google Agenda. Para mudar ou apagar, use o Google.</p>
+    ${canEdit() ? `<button class="btn pri block" id="gImport">Trazer para o app</button>
+    <p style="color:var(--muted);font-size:12.5px;margin:8px 2px 0">Vira um evento do app, com cliente e pagamento. Ele some daqui da lista do Google para não aparecer duas vezes.</p>` : ''}`);
+  $('gImport') && ($('gImport').onclick = () => openEventForm({ date: g.date, start: g.start || '', end: g.end || '', title: g.title, location: g.location || '', notes: g.notes || '', type: 'Outro', status: 'consulta', gcalId: g.id }));
+}
+function gcalSection() {
+  if (gState.connected) return `<div class="gsub">Do Google para o app</div>
+      <p><span class="gok">Conectado ✓</span> · ${gevents.length} compromisso${gevents.length === 1 ? '' : 's'} do Google aparecem na Agenda, em azul.${gState.error ? `<br><span style="color:var(--bad)">${esc(gState.error)}</span>` : ''}</p>
+      <div class="row-btns"><button class="btn" id="gRefresh">Atualizar agora</button><button class="btn danger" id="gOff">Desconectar</button></div>`;
+  return `<div class="gsub">Do Google para o app</div>
+      <p>Mostra os compromissos do Google Agenda dele na Agenda do app, e avisa se for marcar um evento num dia ocupado.</p>
+      <div class="f"><input id="gUrl" placeholder="Cole aqui o endereço secreto (termina em .ics)" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+      <div class="row-btns"><button class="btn pri" id="gOn">Conectar</button><button class="btn" id="gWhere">Onde acho?</button></div>`;
+}
+function bindGcalSection() {
+  $('gRefresh') && ($('gRefresh').onclick = async () => { await loadGcal(true); toast(gState.error || 'Agenda do Google atualizada'); });
+  $('gOff') && ($('gOff').onclick = async () => {
+    if (!confirmTwice($('gOff'))) return;
+    if (D.DEMO) { try { localStorage.removeItem('sonata_demo_gcal'); } catch {} }
+    else { try { await D.workerAdmin('/gcal/clear'); } catch (e) { return toast('Não foi possível: ' + e.message); } }
+    gevents = []; gState.connected = false; toast('Google Agenda desconectado'); renderAjustes();
+  });
+  $('gOn') && ($('gOn').onclick = async () => {
+    const url = $('gUrl').value.trim();
+    if (!url) return toast('Cole o endereço secreto do Google Agenda');
+    $('gOn').disabled = true;
+    try {
+      if (D.DEMO) { try { localStorage.setItem('sonata_demo_gcal', '1'); } catch {} }
+      else await D.workerAdmin('/gcal/set', { url });
+      await loadGcal(true); toast('Google Agenda conectado ✓'); renderAjustes();
+    } catch (e) { toast(e.message); $('gOn').disabled = false; }
+  });
+  $('gWhere') && ($('gWhere').onclick = () => openSheet(`<h2>Endereço secreto do Google Agenda</h2><ol class="howto">
+      <li>No <b>computador</b>, abra <b>calendar.google.com</b> com a conta Google dele. (No app do Google Agenda do celular essa opção não existe.)</li>
+      <li>À esquerda, em <b>Minhas agendas</b>, passe o mouse na agenda dele, clique nos <b>três pontinhos ⋮</b> e em <b>Configurações e compartilhamento</b>.</li>
+      <li>Desça até <b>Integrar agenda</b>.</li>
+      <li>Copie o <b>Endereço secreto no formato iCal</b> (termina em <b>basic.ics</b>).</li>
+      <li>Cole aqui no app e toque em <b>Conectar</b>. Dica: mande o link para você mesmo no WhatsApp para colar no celular.</li>
+    </ol>
+    <p style="color:var(--muted);font-size:12.5px;margin:6px 2px 0">Esse endereço é secreto: quem tiver ele vê a agenda. Se vazar, no mesmo lugar do Google dá para "Redefinir" e colar o novo aqui.</p>`));
+}
+
 /* ───── Google Agenda: o app manda os eventos para o Worker, que publica um link de agenda (.ics) ───── */
 let calTimer = null;
 function queueCalSync() {
@@ -978,13 +1074,16 @@ function calendarCard() {
   if (!canEdit()) return '';
   return `<div class="card set">
       <h3>Google Agenda e iPhone</h3>
+      <div class="gsub" style="margin-top:4px">Do app para o Google e o iPhone</div>
       <p>Os eventos do app aparecem na agenda do Google e do iPhone, e se atualizam sozinhos. Eventos "em negociação" aparecem marcados; os cancelados somem. Os valores não vão para lá.</p>
       <div class="row-btns"><button class="btn pri" id="gAdd">＋ Google</button><button class="btn" id="iAdd">＋ iPhone</button></div>
       <button class="link" id="calHow" style="margin-top:8px">Como funciona</button>
+      ${gcalSection()}
     </div>`;
 }
 function bindCalendarCard() {
   if (!$('gAdd')) return;
+  bindGcalSection();
   const go = async which => {
     if (D.DEMO || !CONFIG.workerUrl) return toast('Na prévia não dá. No app de verdade, abre a agenda para assinar.');
     try {
@@ -1003,7 +1102,7 @@ function bindCalendarCard() {
       <li><b>＋ iPhone</b> abre o Calendário do iPhone para assinar. Toque em <b>Assinar</b> e depois em <b>OK</b>.</li>
       <li>Daí em diante é automático: tudo que for criado ou mudado aqui no app vai para lá.</li>
       <li>O iPhone atualiza em minutos (em Ajustes ▸ Calendário ▸ Contas ▸ Buscar, deixe "A cada 15 minutos"). O Google atualiza agendas assinadas a cada algumas horas: é limite do Google.</li>
-      <li>É só ida: o que for criado direto no Google não volta para o app. Crie sempre os eventos aqui.</li>
+      <li>Compromissos criados direto no Google aparecem na Agenda do app (em azul) se você conectar o Google logo abaixo. Para virar um evento do app, com cliente e pagamento, toque nele e em <b>Trazer para o app</b>.</li>
     </ol>
     <button class="btn block" id="calCopy">Copiar o link da agenda</button>
     <p style="color:var(--muted);font-size:12.5px;margin:10px 2px 0">O link é secreto: quem tiver o link vê os eventos (sem valores). Não publique.</p>`);
@@ -1053,7 +1152,9 @@ function openEventForm(ev) {
   const checkClash = () => {
     const d = form.date.value;
     const same = events.filter(x => x.date === d && x.id !== e.id && x.status !== 'cancelado');
-    $('clash').innerHTML = same.length ? `<div class="warnbox">Atenção: já existe ${same.length > 1 ? same.length + ' eventos' : 'evento'} nesse dia: ${same.map(x => esc(x.title || x.type) + (x.start ? ' às ' + esc(x.start) : '')).join(', ')}.</div>` : '';
+    const gsame = gVisible().filter(g => g.date === d && g.id !== e.gcalId);
+    $('clash').innerHTML = (same.length ? `<div class="warnbox">Atenção: já existe ${same.length > 1 ? same.length + ' eventos' : 'evento'} nesse dia: ${same.map(x => esc(x.title || x.type) + (x.start ? ' às ' + esc(x.start) : '')).join(', ')}.</div>` : '')
+      + (gsame.length ? `<div class="warnbox">No Google Agenda, nesse dia: ${gsame.map(g => esc(g.title) + (g.allDay ? ' (dia inteiro)' : ' às ' + esc(g.start))).join(', ')}.</div>` : '');
   };
   form.date.onchange = checkClash; checkClash();
 
