@@ -79,11 +79,16 @@ export function seedDemo() {
 /* ───────────── celular = conta temporária do cliente ─────────────
    O número vira uma chave só de dígitos (com código do país).
    10 dígitos sem "+" = número dos EUA, então ganha o "1" na frente. */
-export function phoneKey(p) {
+export function phoneKey(p, cc = '1') {
   const raw = String(p || '').trim();
   let d = raw.replace(/\D/g, '');
+  if (raw.startsWith('+')) return d.length >= 10 && d.length <= 15 ? d : '';
   if (d.startsWith('00')) d = d.slice(2);
-  if (!raw.startsWith('+') && d.length === 10) d = '1' + d;
+  else {
+    cc = String(cc || '1').replace(/\D/g, '') || '1';
+    // já veio com o código do país (ex.: 5511912345678)? senão, tira o 0 de longa distância e põe o código
+    if (!(d.startsWith(cc) && d.length >= cc.length + 10)) d = cc + d.replace(/^0+/, '');
+  }
   return d.length >= 10 && d.length <= 15 ? d : '';
 }
 

@@ -43,7 +43,10 @@
   .intro { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin: 10px 0 4px; box-shadow: var(--shadow); }
   .intro label { display: block; font-size: 12px; color: var(--muted); margin: 0 0 4px 2px; }
   .intro input { width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); outline: none; margin-bottom: 10px; }
-  .intro input:focus { border-color: var(--accent); }
+  .intro input:focus, .intro select:focus { border-color: var(--accent); }
+  .tel { display: flex; gap: 8px; }
+  .tel select { flex: none; width: 104px; padding: 11px 8px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); outline: none; margin-bottom: 10px; font: inherit; -webkit-appearance: none; appearance: none; text-align: center; }
+  .tel input { flex: 1; min-width: 0; }
   .welcome { font-size: 16px; line-height: 1.5; }
   .intro small { display: block; font-size: 11.5px; line-height: 1.4; color: var(--muted); margin: -4px 2px 0; }
   .intro h3 { font-size: 15px; margin: 0 0 10px; }
@@ -147,6 +150,17 @@ $('demo').hidden = !D.DEMO;
 if (CONFIG.whatsapp) { $('wa').href = 'https://wa.me/' + CONFIG.whatsapp.replace(/\D/g, ''); $('wa').style.display = 'flex'; }
 
 let cid = null, conv = null, msgs = [], pending = [], resumeMode = false;
+// Código do país do celular. O padrão vem do idioma/região do aparelho; o cliente pode trocar.
+const CC = [['🇺🇸', 'US', '1'], ['🇧🇷', 'BR', '55'], ['🇲🇽', 'MX', '52'], ['🇨🇴', 'CO', '57'], ['🇻🇪', 'VE', '58'], ['🇦🇷', 'AR', '54'], ['🇨🇱', 'CL', '56'],
+  ['🇵🇪', 'PE', '51'], ['🇪🇨', 'EC', '593'], ['🇵🇷', 'PR', '1'], ['🇩🇴', 'DO', '1'], ['🇨🇦', 'CA', '1'], ['🇵🇹', 'PT', '351'], ['🇪🇸', 'ES', '34'],
+  ['🇬🇧', 'GB', '44'], ['🇫🇷', 'FR', '33'], ['🇮🇹', 'IT', '39'], ['🇩🇪', 'DE', '49']];
+const region = ((navigator.languages || [navigator.language]).map(l => (l.split('-')[1] || '').toUpperCase()).find(r => CC.some(c => c[1] === r)))
+  || { pt: 'BR' }[navLang] || 'US';
+let ccSel = (() => { try { return sessionStorage.getItem('ss_cc'); } catch {} })() || region;
+const ccOf = r => (CC.find(c => c[1] === r) || CC[0])[2];
+const phoneField = () => `<label for="phone">${D.esc(t.contact)}</label><div class="tel">
+  <select id="cc" aria-label="Country code">${CC.map(c => `<option value="${c[1]}" ${c[1] === ccSel ? 'selected' : ''}>${c[0]} +${c[2]}</option>`).join('')}</select>
+  <input id="phone" type="tel" inputmode="tel" autocomplete="tel-national" value="${D.esc((() => { try { return sessionStorage.getItem('ss_phone') || ''; } catch { return ''; } })())}"></div>`;
 const fmtTime = ts => new Intl.DateTimeFormat(navLang, { hour: 'numeric', minute: '2-digit' }).format(ts);
 function dayLabel(ts) {
   const d = new Date(ts), now = new Date();
@@ -165,14 +179,14 @@ function render() {
   if (!conv && resumeMode) {
     html += `<div class="intro">
       <h3>${D.esc(t.resumeTitle)}</h3>
-      <label for="phone">${D.esc(t.contact)}</label><input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+1 407 555 0123">
+      ${phoneField()}
       <small>${D.esc(t.resumeHint)}</small>
       <span class="resume"><button type="button" id="toNew">${D.esc(t.newConv)}</button></span>
     </div>`;
   } else if (!conv) {
     html += `<div class="intro">
       <label for="name">${D.esc(t.name)}</label><input id="name" autocomplete="name" value="${D.esc(sessionStorage.getItem('ss_name') || '')}">
-      <label for="phone">${D.esc(t.contact)}</label><input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+1 407 555 0123" value="${D.esc(sessionStorage.getItem('ss_phone') || '')}">
+      ${phoneField()}
       <label for="email">${D.esc(t.email)}</label><input id="email" type="email" inputmode="email" autocapitalize="off" autocomplete="email" value="${D.esc(sessionStorage.getItem('ss_email') || '')}">
       <small>${D.esc(t.hint)}</small>
       <div class="chips">${t.chips.map((c, i) => `<button type="button" class="chip" data-chip="${i}">${D.esc(c[0].replace(/^\S+\s/, ''))}</button>`).join('')}</div>
@@ -193,6 +207,7 @@ function render() {
   const keep = ['name', 'phone', 'email'].map(id => [id, $(id)?.value]);
   box.innerHTML = html;
   keep.forEach(([id, v]) => { if (v != null && $(id)) $(id).value = v; });
+  $('cc') && ($('cc').onchange = () => { ccSel = $('cc').value; try { sessionStorage.setItem('ss_cc', ccSel); } catch {} });
   $('toResume') && ($('toResume').onclick = () => { resumeMode = true; render(); $('phone')?.focus(); });
   $('toNew') && ($('toNew').onclick = () => { resumeMode = false; render(); });
   box.querySelectorAll('[data-chip]').forEach(b => b.onclick = () => {
@@ -218,14 +233,16 @@ $('form').addEventListener('submit', async e => {
   let name = conv?.name || '', contact = conv?.contact || '', phone = conv?.phone || '', email = conv?.email || '', key = conv?.phoneKey || '';
   const resuming = isNew && resumeMode;
   if (isNew) {
-    phone = $('phone').value.trim(); key = D.phoneKey(phone);
+    const typed = $('phone').value.trim(), cc = ccOf(ccSel);
+    key = D.phoneKey(typed, cc);
+    phone = typed.startsWith('+') ? typed : key ? '+' + cc + ' ' + typed.replace(/^0+/, '') : typed;
     if (!resuming) {
       name = $('name').value.trim(); email = $('email').value.trim();
       if (!name) { toast(t.needName); $('name').focus(); return; }
     }
     if (!key) { toast(t.needPhone); $('phone').focus(); return; }
     contact = [phone, email].filter(Boolean).join(' · ');
-    try { sessionStorage.setItem('ss_name', name); sessionStorage.setItem('ss_phone', phone); sessionStorage.setItem('ss_email', email); } catch {}
+    try { sessionStorage.setItem('ss_name', name); sessionStorage.setItem('ss_phone', typed); sessionStorage.setItem('ss_email', email); } catch {}
   }
   const now = Date.now();
   const p = { from: 'visitor', text, createdAt: now, pending: true };
