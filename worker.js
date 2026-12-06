@@ -100,25 +100,44 @@ export default {
         if (!key || body.reset) { key = randKey(); await env.SUBS.put('cal:key', key); }
         return json({ url: url.origin + '/cal/' + key + '.ics' });
       }
-      // ── agenda do Google → app (só administradores; quem é "só consulta" não vê a agenda pessoal) ──
+      // ── agendas do Google → app (só administradores; quem é "só consulta" não vê a agenda pessoal) ──
       if (p.startsWith('/gcal/')) {
         if (who.role !== 'admin') return json({ error: 'só administradores' }, 403);
+        const list = await gcalList(env);
+        const save = l => env.SUBS.put('gcal:list', JSON.stringify(l));
         if (p === '/gcal/set') {
+          const i = body.id ? list.findIndex(c => c.id === body.id) : -1;
+          const color = /^#[0-9a-f]{6}$/i.test(body.color || '') ? body.color : '';
+          if (i >= 0 && !body.url) { // só renomear / trocar a cor
+            if (body.name) list[i].name = String(body.name).slice(0, 40);
+            if (color) list[i].color = color;
+            await save(list); return json({ ok: true, cals: list.map(pub) });
+          }
           const u = String(body.url || '').trim().replace(/^webcal:/i, 'https:');
           if (!/^https:\/\/[^\s]+$/i.test(u) || u.length > 600) return json({ error: 'Link inválido' }, 400);
+          if (list.some((c, k) => c.url === u && k !== i)) return json({ error: 'Essa agenda já está conectada' }, 400);
+          if (i < 0 && list.length >= 8) return json({ error: 'Máximo de 8 agendas' }, 400);
           const r = await fetch(u, { headers: { 'user-agent': 'SonataStrings/1.0' } });
           const t = r.ok ? await r.text() : '';
           if (!t.includes('BEGIN:VCALENDAR')) return json({ error: 'Esse link não é de uma agenda (.ics). Copie o "Endereço secreto no formato iCal".' }, 400);
-          await env.SUBS.put('gcal:url', u);
-          return json({ ok: true });
+          const calName = (t.match(/^X-WR-CALNAME:(.*)$/m) || [])[1]?.trim().replace(/\\([,;\\])/g, '$1') || 'Google Agenda';
+          const item = { id: i >= 0 ? list[i].id : randKey().slice(0, 10), url: u, name: String(body.name || calName).slice(0, 40), color: color || (i >= 0 ? list[i].color : '') };
+          if (i >= 0) list[i] = item; else list.push(item);
+          await save(list); return json({ ok: true, cals: list.map(pub) });
         }
-        if (p === '/gcal/clear') { await env.SUBS.delete('gcal:url'); return json({ ok: true }); }
+        if (p === '/gcal/clear') {
+          const l = body.id ? list.filter(c => c.id !== body.id) : [];
+          await save(l); await env.SUBS.delete('gcal:url'); return json({ ok: true, cals: l.map(pub) });
+        }
         if (p === '/gcal/raw') {
-          const u = await env.SUBS.get('gcal:url');
-          if (!u) return json({ connected: false });
-          const r = await fetch(u, { headers: { 'user-agent': 'SonataStrings/1.0' }, cf: { cacheTtl: 120, cacheEverything: true } });
-          if (!r.ok) return json({ connected: true, error: 'O Google não respondeu (' + r.status + '). Se o endereço secreto foi trocado, cole o novo.' });
-          return json({ connected: true, ics: await r.text() });
+          const cals = await Promise.all(list.map(async c => {
+            try {
+              const r = await fetch(c.url, { headers: { 'user-agent': 'SonataStrings/1.0' }, cf: { cacheTtl: 120, cacheEverything: true } });
+              if (!r.ok) return { ...pub(c), error: 'O Google não respondeu (' + r.status + '). Se o endereço secreto foi trocado, cole o novo.' };
+              return { ...pub(c), ics: await r.text() };
+            } catch (e) { return { ...pub(c), error: 'Não foi possível ler esta agenda' }; }
+          }));
+          return json({ connected: cals.length > 0, cals });
         }
       }
       if (p === '/cal/sync') {
@@ -197,6 +216,17 @@ async function requireAdmin(req, env) {
   if (!t.ok || doc.fields?.active?.booleanValue !== true) fail('não autorizado');
   return { email, role: doc.fields?.role?.stringValue === 'admin' ? 'admin' : 'viewer' };
 }
+
+/* ───────────── agendas do Google conectadas ───────────── */
+async function gcalList(env) {
+  let l = JSON.parse(await env.SUBS.get('gcal:list') || 'null');
+  if (!Array.isArray(l)) { // versão antiga guardava um link só
+    const u = await env.SUBS.get('gcal:url');
+    l = u ? [{ id: 'g1', url: u, name: 'Google Agenda', color: '' }] : [];
+  }
+  return l;
+}
+const pub = c => ({ id: c.id, name: c.name, color: c.color }); // o link secreto nunca volta para o app
 
 /* ───────────── agenda assinada (.ics) ───────────── */
 function randKey() { const a = new Uint8Array(18); crypto.getRandomValues(a); return b64u(a); }

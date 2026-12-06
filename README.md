@@ -75,8 +75,8 @@ Quem recebe e-mail:
 - Em *Ajustes ▸ Google Agenda e iPhone*, o músico toca em **＋ Google** (ou **＋ iPhone**) e confirma. A agenda do app aparece lá e se atualiza sozinha.
 - O app manda os eventos para o Worker (rota `/cal/sync`), que publica um link secreto `.ics` (`/cal/<chave>.ics`). Valores não vão para lá.
 - O Google atualiza agendas assinadas a cada algumas horas, podendo chegar a 24h (limite do Google); o iPhone, em minutos.
-- **Do Google para o app:** no mesmo cartão, cole o "Endereço secreto no formato iCal" do Google Agenda (no computador: Configurações e compartilhamento ▸ Integrar agenda) e toque em Conectar. Os compromissos do Google aparecem na Agenda do app em azul, só para consulta, e entram no aviso de "dia ocupado". **Trazer para o app** transforma um deles em evento completo.
-- O Worker guarda esse endereço (`/gcal/set`) e entrega a agenda ao app (`/gcal/raw`); quem lê e entende o .ics é o `gcal.js`, no próprio app. Só administradores veem a agenda do Google.
+- **Do Google para o app:** no mesmo cartão, toque em ＋ Conectar agenda e cole o "Endereço secreto no formato iCal" (no computador: Configurações e compartilhamento ▸ Integrar agenda). Dá para conectar até 8 agendas (pessoal, família…), cada uma com nome e cor. Os compromissos aparecem na Agenda do app na cor de cada agenda, só para consulta, e entram no aviso de "dia ocupado". **Trazer para o app** transforma um deles em evento completo.
+- O Worker guarda os endereços (`/gcal/set`, `/gcal/clear`; o link secreto nunca volta para o app) e entrega a agenda ao app (`/gcal/raw`); quem lê e entende o .ics é o `gcal.js`, no próprio app. Só administradores veem a agenda do Google.
 - O código do Worker também fica no repositório como `worker.js`, só como cópia de segurança.
 
 ## 5. Equipe e perfis
