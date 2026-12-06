@@ -154,8 +154,12 @@ let cid = null, conv = null, msgs = [], pending = [], resumeMode = false;
 const CC = [['🇺🇸', 'US', '1'], ['🇧🇷', 'BR', '55'], ['🇲🇽', 'MX', '52'], ['🇨🇴', 'CO', '57'], ['🇻🇪', 'VE', '58'], ['🇦🇷', 'AR', '54'], ['🇨🇱', 'CL', '56'],
   ['🇵🇪', 'PE', '51'], ['🇪🇨', 'EC', '593'], ['🇵🇷', 'PR', '1'], ['🇩🇴', 'DO', '1'], ['🇨🇦', 'CA', '1'], ['🇵🇹', 'PT', '351'], ['🇪🇸', 'ES', '34'],
   ['🇬🇧', 'GB', '44'], ['🇫🇷', 'FR', '33'], ['🇮🇹', 'IT', '39'], ['🇩🇪', 'DE', '49']];
-const region = ((navigator.languages || [navigator.language]).map(l => (l.split('-')[1] || '').toUpperCase()).find(r => CC.some(c => c[1] === r)))
-  || { pt: 'BR' }[navLang] || 'US';
+// País padrão pelo fuso horário do aparelho (mais confiável que o idioma); se não reconhecer, EUA.
+const TZ = { Sao_Paulo: 'BR', Bahia: 'BR', Fortaleza: 'BR', Recife: 'BR', Belem: 'BR', Manaus: 'BR', Cuiaba: 'BR', Campo_Grande: 'BR', Porto_Velho: 'BR', Boa_Vista: 'BR', Rio_Branco: 'BR', Maceio: 'BR', Araguaina: 'BR', Santarem: 'BR', Noronha: 'BR',
+  Mexico_City: 'MX', Cancun: 'MX', Monterrey: 'MX', Merida: 'MX', Tijuana: 'MX', Chihuahua: 'MX', Hermosillo: 'MX', Mazatlan: 'MX', Bogota: 'CO', Caracas: 'VE',
+  Buenos_Aires: 'AR', Cordoba: 'AR', Mendoza: 'AR', Santiago: 'CL', Lima: 'PE', Guayaquil: 'EC', Puerto_Rico: 'PR', Santo_Domingo: 'DO',
+  Toronto: 'CA', Vancouver: 'CA', Montreal: 'CA', Edmonton: 'CA', Winnipeg: 'CA', Halifax: 'CA', Lisbon: 'PT', Madrid: 'ES', London: 'GB', Paris: 'FR', Rome: 'IT', Berlin: 'DE' };
+const region = (() => { try { return TZ[(Intl.DateTimeFormat().resolvedOptions().timeZone || '').split('/').pop()]; } catch {} })() || 'US';
 let ccSel = (() => { try { return sessionStorage.getItem('ss_cc'); } catch {} })() || region;
 const ccOf = r => (CC.find(c => c[1] === r) || CC[0])[2];
 const phoneField = () => `<label for="phone">${D.esc(t.contact)}</label><div class="tel">
