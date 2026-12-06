@@ -64,6 +64,19 @@ Quem recebe e-mail:
 - Em outro aparelho, o cliente toca em **"Já conversou com a gente? Continuar conversa"** e digita o mesmo celular. As mensagens novas entram na mesma conversa do app do músico, com o aviso "Cliente voltou por outro aparelho".
 - Por privacidade, o cliente **não vê** as mensagens antigas no aparelho novo. O histórico completo fica só no app.
 
+## 4c. Aba Clientes (lista estilo Todoist)
+- Fica entre Conversas e Agenda, com quatro grupos: **Primeiro contato, Negociando, Fechado e Cancelado**.
+- Cada conversa vira um cliente. Se ninguém mexeu, o app deduz a etapa: sem resposta = primeiro contato; já respondido ou com evento em negociação = negociando; evento confirmado = fechado.
+- Tocar no círculo passa o cliente para a próxima etapa. Tocar no nome abre etapa, data de retorno e anotação.
+- O **＋** adiciona cliente que chegou por telefone ou indicação. Se ele depois escrever no chat com o mesmo celular, junta tudo.
+- O número vermelho na aba mostra quem está em primeiro contato ou com retorno vencido.
+
+## 4d. Google Agenda e iPhone
+- Em *Ajustes ▸ Google Agenda e iPhone*, o músico toca em **＋ Google** (ou **＋ iPhone**) e confirma. A agenda do app aparece lá e se atualiza sozinha.
+- O app manda os eventos para o Worker (rota `/cal/sync`), que publica um link secreto `.ics` (`/cal/<chave>.ics`). Valores não vão para lá.
+- O Google atualiza agendas assinadas a cada algumas horas (limite do Google); o iPhone, em minutos. É só ida: crie os eventos sempre no app.
+- O código do Worker também fica no repositório como `worker.js`, só como cópia de segurança.
+
 ## 5. Equipe e perfis
 - **Dono** (o músico, o e-mail do `adminEmail`): vê e edita tudo e nunca pode ser removido.
 - **Administrador**: vê e edita tudo, inclusive valores e equipe.

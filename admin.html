@@ -231,6 +231,33 @@
   @media (prefers-reduced-motion: no-preference) { .bell svg { animation: ring 2.6s ease-in-out infinite; transform-origin: 50% 10%; } @keyframes ring { 0%, 70%, 100% { transform: rotate(0); } 75% { transform: rotate(12deg); } 85% { transform: rotate(-10deg); } 92% { transform: rotate(5deg); } } }
   .howto { padding-left: 22px; margin: 0 0 8px; line-height: 1.55; }
   .howto li { margin-bottom: 10px; }
+  /* Clientes: lista estilo Todoist */
+  .stage-h { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: none; padding: 16px 4px 8px; color: var(--ink); text-align: left; }
+  .stage-h b { font-family: var(--font-display); font-size: 21px; font-weight: 600; }
+  .stage-h .n { color: var(--muted); font-size: 13px; }
+  .stage-h .chev { margin-left: auto; width: 18px; height: 18px; color: var(--muted); transition: transform .2s; }
+  .stage-h.closed .chev { transform: rotate(-90deg); }
+  .stage-h .dotc { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .lead { display: flex; gap: 12px; align-items: flex-start; padding: 13px 14px; border-bottom: 1px solid var(--line); }
+  .lead:last-child { border-bottom: 0; }
+  .lead .tick { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 10%, transparent); color: var(--c); display: flex; align-items: center; justify-content: center; padding: 0; margin-top: 1px; }
+  .lead .tick svg { width: 13px; height: 13px; opacity: 0; transition: opacity .15s; }
+  .lead .tick:hover svg, .lead .tick.done svg { opacity: 1; }
+  .lead .tick.done { background: var(--c); color: #120d08; }
+  .lead .body { flex: 1; min-width: 0; border: 0; background: none; padding: 0; text-align: left; color: inherit; }
+  .lead .body b { display: block; font-size: 15.5px; font-weight: 500; }
+  .lead.st-cancelado .body b { text-decoration: line-through; color: var(--muted); }
+  .lead .body p { margin: 2px 0 0; font-size: 13.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lead .tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 5px; font-size: 12.5px; color: var(--muted); }
+  .lead .tags span { display: inline-flex; align-items: center; gap: 4px; }
+  .lead .tags svg { width: 13px; height: 13px; }
+  .lead .tags .due { color: var(--gold); }
+  .lead .tags .late { color: var(--bad); }
+  .lead .tags .new { color: var(--warn); }
+  .add-lead { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: none; color: var(--muted); padding: 12px 14px; font-size: 14.5px; }
+  .add-lead span { color: var(--gold); font-size: 22px; line-height: 1; width: 24px; text-align: center; }
+  .lead-empty { padding: 12px 14px; color: var(--muted); font-size: 13.5px; }
+  .seg button[data-stage].on { color: var(--c); }
   .warnbox { background: color-mix(in srgb, var(--warn) 14%, transparent); color: var(--warn); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; margin-bottom: 12px; }
   .dl { display: grid; grid-template-columns: 24px 1fr; gap: 10px 10px; margin: 4px 0 16px; align-items: start; }
   .dl svg { width: 20px; height: 20px; color: var(--muted); margin-top: 1px; }
@@ -315,6 +342,7 @@
   <div class="wrap">
     <main>
       <section id="tab-conv"></section>
+      <section id="tab-clientes" hidden></section>
       <section id="tab-agenda" hidden></section>
       <section id="tab-ajustes" hidden></section>
     </main>
@@ -322,6 +350,7 @@
   <button class="fab" id="fab" hidden aria-label="Novo evento"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
   <nav class="tabs"><div class="in">
     <button data-tab="conv" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5z"/></svg>Conversas<span class="badge" id="nbadge" hidden></span></button>
+    <button data-tab="clientes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="6.5" r="2"/><circle cx="5.5" cy="12.5" r="2"/><circle cx="5.5" cy="18.5" r="2"/><path d="M10.5 6.5h10M10.5 12.5h10M10.5 18.5h7"/></svg>Clientes<span class="badge" id="lbadge" hidden></span></button>
     <button data-tab="agenda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Agenda</button>
     <button data-tab="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>Ajustes</button>
   </div></nav>
@@ -430,12 +459,13 @@ function groupConvs(list) {
   const map = new Map();
   for (const c of list) { const k = convKey(c); (map.get(k) || map.set(k, []).get(k)).push(c); }
   return [...map.values()].map(ms => {
-    ms.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    ms.sort((a, b) => (!!a.manual - !!b.manual) || (b.updatedAt || 0) - (a.updatedAt || 0));
     const p = ms[0], pick = f => (ms.find(x => x[f]) || {})[f] || '';
     const phone = pick('phone') || (ms.map(x => x.contact).find(isPhone) || '');
     const email = pick('email') || (ms.map(x => x.contact).find(isEmail) || '');
     return { ...p, ids: ms.map(x => x.id), name: pick('name'), phone, email, contact: [phone, email].filter(Boolean).join(' · '),
-      lang: p.lang || pick('lang'), unreadAdmin: ms.some(x => x.unreadAdmin), devices: ms.length };
+      lang: p.lang || pick('lang'), unreadAdmin: ms.some(x => x.unreadAdmin), devices: ms.filter(x => !x.manual).length,
+      onlyManual: ms.every(x => x.manual), members: ms };
   }).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
 }
 let groups = [];
@@ -465,7 +495,7 @@ $('forgot').onclick = () => toast('Peça a um administrador para criar uma nova 
 function boot() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   D.watchConversations(list => {
-    convs = list; groups = groupConvs(list); renderConv(); updateBadge();
+    convs = list; groups = groupConvs(list); renderConv(); updateBadge(); if (tab === 'clientes') renderLeads();
     if (!openCid) return routeFromHash();
     // o cliente voltou por outro aparelho com a conversa aberta: passa a responder no aparelho novo
     const g = groupOf(openCid);
@@ -473,14 +503,14 @@ function boot() {
   });
   document.body.classList.toggle('viewer', !canEdit());
   $('roleTag').textContent = role === 'owner' ? '' : ' · ' + ROLE[role];
-  D.watchEvents(list => { events = list; if (tab === 'agenda') renderAgenda(); }, canMoney());
+  D.watchEvents(list => { events = list; if (tab === 'agenda') renderAgenda(); if (tab === 'clientes') renderLeads(); updateBadge(); queueCalSync(); }, canMoney());
   if (canEdit()) D.watchTeam(list => { team = list; if (tab === 'ajustes') renderAjustes(); });
   renderAjustes();
   refreshPush();
   document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
-  $('fab').onclick = () => openEventForm({});
+  $('fab').onclick = () => tab === 'clientes' ? openLeadForm() : openEventForm({});
   const h = location.hash;
-  if (h === '#agenda' || h === '#ajustes') setTab(h.slice(1));
+  if (['#agenda', '#ajustes', '#clientes'].includes(h)) setTab(h.slice(1));
 }
 function routeFromHash() {
   const m = location.hash.match(/^#c=(.+)$/);
@@ -491,17 +521,22 @@ addEventListener('hashchange', () => { if (!openCid) routeFromHash(); });
 function setTab(t) {
   tab = t;
   document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
-  ['conv', 'agenda', 'ajustes'].forEach(x => $('tab-' + x).hidden = x !== t);
-  $('title').textContent = { conv: 'Conversas', agenda: 'Agenda', ajustes: 'Ajustes' }[t];
-  $('fab').hidden = t !== 'agenda' || !canEdit();
+  ['conv', 'clientes', 'agenda', 'ajustes'].forEach(x => $('tab-' + x).hidden = x !== t);
+  $('title').textContent = { conv: 'Conversas', clientes: 'Clientes', agenda: 'Agenda', ajustes: 'Ajustes' }[t];
+  $('fab').hidden = !(t === 'agenda' || t === 'clientes') || !canEdit();
+  $('fab').setAttribute('aria-label', t === 'clientes' ? 'Novo cliente' : 'Novo evento');
+  if (t === 'clientes') renderLeads();
   if (t === 'agenda') renderAgenda();
   if (t === 'ajustes') renderAjustes();
   scrollTo(0, 0);
 }
 
 function updateBadge() {
-  const n = groups.filter(c => c.unreadAdmin).length;
+  const n = groups.filter(c => c.unreadAdmin && !c.onlyManual).length;
   $('nbadge').hidden = !n; $('nbadge').textContent = n;
+  // Clientes: quantos estão em "Primeiro contato" ou com retorno vencido
+  const due = groups.filter(g => { const st = leadStage(g); return st === 'novo' || (st === 'negociando' && leadInfo(g).follow && leadInfo(g).follow <= todayStr()); }).length;
+  $('lbadge').hidden = !due; $('lbadge').textContent = due;
   document.title = (n ? `(${n}) ` : '') + CONFIG.artistName;
   try { n ? navigator.setAppBadge?.(n) : navigator.clearAppBadge?.(); } catch {}
   if (CONFIG.workerUrl && !D.DEMO) D.workerAdmin('/badge', { count: n }).catch(() => {});
@@ -511,11 +546,12 @@ function updateBadge() {
 function chatLink() { return new URL('chat.html', location.href).href; }
 function renderConv() {
   const box = $('tab-conv');
-  if (!groups.length) {
+  const chats = groups.filter(g => !g.onlyManual);
+  if (!chats.length) {
     box.innerHTML = pushBanner() + `<div class="card empty"><h3>Nenhuma conversa ainda</h3>Quando alguém tocar no seu link, a conversa aparece aqui.<div class="url" style="margin-top:14px">${esc(chatLink())}</div><button class="btn" id="copy0">Copiar link</button></div>`;
     $('copy0').onclick = copyLink; bindPushBanner(); return;
   }
-  box.innerHTML = pushBanner() + `<div class="card list">${groups.map(c => `
+  box.innerHTML = pushBanner() + `<div class="card list">${chats.map(c => `
     <button class="item${c.unreadAdmin ? ' unread' : ''}" data-cid="${esc(c.id)}">
       ${avatar(c.name)}
       <div class="grow">
@@ -662,7 +698,7 @@ $('cform').onsubmit = async e => {
     }
     await D.addMessage(cid, { from: 'admin', text, textVisitor, visLang: target, createdAt: now });
     cpending = cpending.filter(x => x !== p);
-    await D.saveConversation(cid, { updatedAt: Date.now(), lastText: text, lastFrom: 'admin', unreadAdmin: false, unreadVisitor: true });
+    await D.saveConversation(cid, { updatedAt: Date.now(), lastText: text, lastFrom: 'admin', unreadAdmin: false, unreadVisitor: true, replied: true });
     // e-mail para o cliente se ele não estiver com o chat aberto
     const away = Date.now() - (conv.visitorSeenAt || 0) > 60e3;
     const mailTo = conv.email || (isEmail(conv.contact) ? conv.contact : '');
@@ -769,6 +805,210 @@ function renderAgenda() {
   $('clearDay') && ($('clearDay').onclick = () => { selDay = null; renderAgenda(); });
   $('togglePast') && ($('togglePast').onclick = () => { showPast = !showPast; renderAgenda(); });
   box.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => openEventDetail(b.dataset.ev));
+}
+
+/* ───── CLIENTES (lista estilo Todoist) ─────
+   Cada cliente é uma conversa (ou um cadastro manual). A etapa fica salva na conversa;
+   se ninguém escolheu, o app deduz pela conversa e pela agenda. */
+const STAGES = { novo: 'Primeiro contato', negociando: 'Negociando', fechado: 'Fechado', cancelado: 'Cancelado' };
+const STAGE_C = { novo: '#8fb3d9', negociando: 'var(--gold)', fechado: 'var(--ok)', cancelado: 'var(--bad)' };
+const STAGE_NEXT = { novo: 'negociando', negociando: 'fechado', fechado: 'fechado', cancelado: 'novo' };
+const ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const ICON_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M7 7l10 10M17 7 7 17"/></svg>';
+const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>';
+function leadInfo(g) {
+  // o dado mais recente entre os aparelhos/cadastros do mesmo cliente
+  const ms = g.members || [g];
+  const s = ms.filter(x => x.stage).sort((a, b) => (b.stageAt || 0) - (a.stageAt || 0))[0] || {};
+  const n = ms.filter(x => x.leadAt).sort((a, b) => (b.leadAt || 0) - (a.leadAt || 0))[0] || {};
+  return { stage: s.stage || '', stageAt: s.stageAt || 0, follow: n.follow || '', note: n.note || '' };
+}
+const leadEvents = g => events.filter(e => e.conversationId && g.ids.includes(e.conversationId));
+function leadStage(g) {
+  const info = leadInfo(g); if (info.stage) return info.stage;
+  const ev = leadEvents(g);
+  if (ev.some(e => e.status === 'confirmado' || e.status === 'concluido')) return 'fechado';
+  if (ev.length && ev.every(e => e.status === 'cancelado')) return 'cancelado';
+  if (ev.length || (g.members || [g]).some(x => x.replied || x.lastFrom === 'admin')) return 'negociando';
+  return 'novo';
+}
+function saveLead(g, fields) {
+  const t = Date.now();
+  if ('stage' in fields) fields.stageAt = t;
+  if ('note' in fields || 'follow' in fields) fields.leadAt = t;
+  return D.saveConversation(g.id, fields);
+}
+let leadsClosed = (() => { try { return JSON.parse(localStorage.getItem('ss_leads_closed')) || { fechado: true, cancelado: true }; } catch { return { fechado: true, cancelado: true }; } })();
+function renderLeads() {
+  const box = $('tab-clientes');
+  const by = { novo: [], negociando: [], fechado: [], cancelado: [] };
+  for (const g of groups) by[leadStage(g)].push(g);
+  // retorno marcado primeiro (o mais antigo no topo), depois os mais recentes
+  const fol = g => leadInfo(g).follow || '9999';
+  by.negociando.sort((a, b) => fol(a).localeCompare(fol(b)) || (b.updatedAt || 0) - (a.updatedAt || 0));
+  const row = g => {
+    const st = leadStage(g), info = leadInfo(g), ev = leadEvents(g).filter(e => e.status !== 'cancelado').sort((a, b) => a.date.localeCompare(b.date))[0];
+    const tags = [];
+    if (info.follow && st !== 'fechado' && st !== 'cancelado') {
+      const late = info.follow < todayStr(), today = info.follow === todayStr();
+      tags.push(`<span class="${late ? 'late' : 'due'}">${ICON.clock}${today ? 'Retornar hoje' : late ? 'Retorno atrasado · ' + esc(fmt(parseYmd(info.follow), { day: 'numeric', month: 'short' })) : 'Retornar ' + esc(fmt(parseYmd(info.follow), { weekday: 'short', day: 'numeric', month: 'short' }))}</span>`);
+    }
+    if (ev) tags.push(`<span>${ICON.cal}${esc(fmt(parseYmd(ev.date), { day: 'numeric', month: 'short' }))}${ev.type ? ' · ' + esc(ev.type) : ''}</span>`);
+    if (g.onlyManual) tags.push(`<span>${ICON.user}Cadastro manual</span>`);
+    else if (g.unreadAdmin) tags.push('<span class="new">● Mensagem nova</span>');
+    if (g.lang && g.lang !== 'pt' && !g.onlyManual) tags.push(`<span>${ICON.globe}${esc(g.lang.toUpperCase())}</span>`);
+    const sub = info.note || (g.onlyManual ? g.contact : (g.lastFrom === 'admin' ? 'Você: ' : '') + (g.lastText || ''));
+    return `<div class="lead st-${st}" style="--c:${STAGE_C[st]}">
+      <button class="tick${st === 'fechado' || st === 'cancelado' ? ' done' : ''}" data-tick="${esc(g.id)}" aria-label="${st === 'fechado' ? 'Fechado' : 'Avançar etapa'}" ${canEdit() ? '' : 'disabled'}>${st === 'cancelado' ? ICON_X : ICON_CHECK}</button>
+      <button class="body" data-lead="${esc(g.id)}"><b>${esc(g.name || g.phone || 'Visitante')}</b>${sub ? `<p>${esc(sub)}</p>` : ''}${tags.length ? `<div class="tags">${tags.join('')}</div>` : ''}</button>
+    </div>`;
+  };
+  box.innerHTML = Object.keys(STAGES).map(k => {
+    const closed = !!leadsClosed[k];
+    return `<button class="stage-h${closed ? ' closed' : ''}" data-sec="${k}"><span class="dotc" style="background:${STAGE_C[k]}"></span><b>${STAGES[k]}</b><span class="n">${by[k].length}</span>${CHEV}</button>
+      ${closed ? '' : `<div class="card list">${by[k].map(row).join('') || `<div class="lead-empty">${k === 'novo' ? 'Ninguém esperando o primeiro retorno.' : 'Nenhum cliente aqui.'}</div>`}
+      ${k === 'novo' && canEdit() ? '<button class="add-lead" id="addLead"><span>＋</span>Adicionar cliente</button>' : ''}</div>`}`;
+  }).join('') + '<p style="text-align:center;color:var(--muted);font-size:12.5px;margin:18px 10px 0">Toque no círculo para passar o cliente para a próxima etapa.</p>';
+  box.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => { leadsClosed[b.dataset.sec] = !leadsClosed[b.dataset.sec]; try { localStorage.setItem('ss_leads_closed', JSON.stringify(leadsClosed)); } catch {} renderLeads(); });
+  box.querySelectorAll('[data-lead]').forEach(b => b.onclick = () => openLead(b.dataset.lead));
+  box.querySelectorAll('[data-tick]').forEach(b => b.onclick = async () => {
+    const g = groups.find(x => x.id === b.dataset.tick); if (!g) return;
+    const st = leadStage(g), next = STAGE_NEXT[st];
+    if (st === 'fechado') return openLead(g.id);
+    await saveLead(g, { stage: next }); toast(`${g.name || 'Cliente'} → ${STAGES[next]}`);
+    if (next === 'fechado' && !leadEvents(g).length) setTimeout(() => openLead(g.id, true), 350);
+  });
+  $('addLead') && ($('addLead').onclick = () => openLeadForm());
+}
+function openLead(id, justClosed) {
+  const g = groups.find(x => x.id === id); if (!g) return;
+  const info = leadInfo(g), st = leadStage(g), evs = leadEvents(g).sort((a, b) => a.date.localeCompare(b.date));
+  const wa = g.phone ? (D.phoneKey(g.phone) || g.phone.replace(/\D/g, '')) : '';
+  openSheet(`<span class="pill" style="color:${STAGE_C[st]};background:color-mix(in srgb, ${STAGE_C[st]} 13%, transparent)">${STAGES[st]}</span>
+    <h2 style="margin-top:8px">${esc(g.name || g.phone || 'Visitante')}</h2>
+    ${justClosed ? '<div class="warnbox" style="color:var(--ok);background:color-mix(in srgb, var(--ok) 13%, transparent)">Fechado! Quer já colocar o evento na agenda?</div>' : ''}
+    ${g.phone || g.email ? `<div class="dl">${ICON.user}<div>${esc(g.phone || g.email)}${g.phone && g.email ? `<small>${esc(g.email)}</small>` : ''}</div></div>` : ''}
+    <form id="leadForm">
+      <div class="f"><label>Etapa</label><div class="seg" id="lseg">${Object.entries(STAGES).map(([k, v]) => `<button type="button" data-stage="${k}" style="--c:${STAGE_C[k]}" class="${st === k ? 'on' : ''}" ${canEdit() ? '' : 'disabled'}>${v.replace('Primeiro contato', '1º contato')}</button>`).join('')}</div></div>
+      <div class="f"><label>Retornar em</label><input name="follow" type="date" value="${esc(info.follow)}" ${canEdit() ? '' : 'disabled'}></div>
+      <div class="f"><label>Anotação</label><textarea name="note" rows="3" placeholder="Ex.: pediu orçamento para 2h, ligar depois das 18h" ${canEdit() ? '' : 'disabled'}>${esc(info.note)}</textarea></div>
+      ${canEdit() ? '<button class="btn pri block" type="submit">Salvar</button>' : ''}
+    </form>
+    <div class="menu" style="margin-top:10px">
+      ${evs.map(e => `<button class="btn block" data-oev="${esc(e.id)}">${ICON.cal} ${esc(fmt(parseYmd(e.date), { day: 'numeric', month: 'short' }))} · ${esc(e.title || e.type)}</button>`).join('')}
+      ${canEdit() && !evs.length ? `<button class="btn block" id="lEvent">${ICON.cal} Criar evento na agenda</button>` : ''}
+      ${!g.onlyManual ? `<button class="btn block" id="lChat">${ICON.chat} Abrir conversa</button>` : ''}
+      ${wa ? `<a class="btn block" target="_blank" rel="noopener" href="https://wa.me/${wa}">WhatsApp</a>` : ''}
+      ${canEdit() && g.onlyManual ? '<button class="btn block danger" id="lDel">Apagar cadastro</button>' : ''}
+    </div>`);
+  let stage = st;
+  $('lseg').querySelectorAll('button').forEach(b => b.onclick = () => { stage = b.dataset.stage; $('lseg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+  $('leadForm').onsubmit = async e => {
+    e.preventDefault(); if (!canEdit()) return;
+    const f = new FormData($('leadForm'));
+    const fields = { note: String(f.get('note') || '').trim(), follow: String(f.get('follow') || '') };
+    if (stage !== st || !info.stage) fields.stage = stage;
+    await saveLead(g, fields); closeSheet(); toast('Salvo');
+    if (stage === 'fechado' && st !== 'fechado' && !evs.length) setTimeout(() => openLead(g.id, true), 350);
+  };
+  document.querySelectorAll('[data-oev]').forEach(b => b.onclick = () => openEventDetail(b.dataset.oev));
+  $('lEvent') && ($('lEvent').onclick = () => openEventForm({ client: g.name || '', phone: g.phone || '', email: g.email || '', conversationId: g.id, status: stage === 'fechado' ? 'confirmado' : 'consulta', notes: info.note || '' }));
+  $('lChat') && ($('lChat').onclick = () => { closeSheet(); openChat(g.id); });
+  $('lDel') && ($('lDel').onclick = async () => { if (!confirmTwice($('lDel'))) return; closeSheet(); await Promise.all(g.ids.map(id => D.deleteConversation(id))); toast('Cadastro apagado'); });
+}
+function openLeadForm() {
+  if (!canEdit()) return;
+  openSheet(`<h2>Novo cliente</h2>
+    <p style="color:var(--muted);margin:-4px 0 14px;font-size:14px">Para quem chegou por telefone, WhatsApp ou indicação. Se a pessoa depois escrever no chat com o mesmo celular, tudo fica junto.</p>
+    <form id="nlForm">
+      <div class="f"><label>Nome</label><input name="name" required autocomplete="off"></div>
+      <div class="f2">
+        <div class="f"><label>Celular</label><input name="phone" type="tel" inputmode="tel" placeholder="+1 407…"></div>
+        <div class="f"><label>E-mail</label><input name="email" type="email" inputmode="email" autocapitalize="off"></div>
+      </div>
+      <div class="f"><label>Etapa</label><div class="seg" id="nseg">${Object.entries(STAGES).map(([k, v]) => `<button type="button" data-stage="${k}" style="--c:${STAGE_C[k]}" class="${k === 'novo' ? 'on' : ''}">${v.replace('Primeiro contato', '1º contato')}</button>`).join('')}</div></div>
+      <div class="f"><label>Retornar em</label><input name="follow" type="date"></div>
+      <div class="f"><label>Anotação</label><textarea name="note" rows="3" placeholder="O que a pessoa pediu"></textarea></div>
+      <button class="btn pri block" type="submit">Adicionar</button>
+    </form>`);
+  let stage = 'novo';
+  $('nseg').querySelectorAll('button').forEach(b => b.onclick = () => { stage = b.dataset.stage; $('nseg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+  $('nlForm').onsubmit = async e => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData($('nlForm')));
+    const phone = String(f.phone || '').trim(), key = D.phoneKey(phone);
+    if (phone && !key) return toast('Confira o celular (com DDD; de fora dos EUA, comece com +)');
+    const t = Date.now(), id = 'manual_' + D.newId();
+    await D.saveConversation(id, { manual: true, name: f.name.trim(), phone: key ? (phone.startsWith('+') ? phone : '+1 ' + phone) : '', phoneKey: key, email: String(f.email || '').trim(),
+      contact: [phone, f.email].filter(Boolean).join(' · '), createdAt: t, updatedAt: t, lastText: '', stage, stageAt: t, note: String(f.note || '').trim(), follow: f.follow || '', leadAt: t });
+    closeSheet(); toast('Cliente adicionado');
+  };
+}
+
+/* ───── Google Agenda: o app manda os eventos para o Worker, que publica um link de agenda (.ics) ───── */
+let calTimer = null;
+function queueCalSync() {
+  if (!canEdit() || D.DEMO || !CONFIG.workerUrl) return;
+  clearTimeout(calTimer); calTimer = setTimeout(syncCalendar, 2500);
+}
+function calPayload() {
+  return events.filter(e => e.status !== 'cancelado' && e.date).map(e => {
+    const ps = e.payState || {};
+    const pay = !ps.hasFee ? '' : ps.full ? 'Pagamento: quitado' : ps.pct ? `Pagamento: ${ps.pct}% pago` : 'Pagamento: sinal pendente';
+    return { id: e.id, date: e.date, start: e.start || '', end: e.end || '', status: e.status, updated: e.updatedAt || 0,
+      title: (e.status === 'consulta' ? '(Negociando) ' : '') + (e.title || e.type || 'Evento'), location: e.location || '',
+      description: [e.type && 'Tipo: ' + e.type, e.client && 'Cliente: ' + e.client, e.phone && 'Celular: ' + e.phone, e.email && 'E-mail: ' + e.email,
+        !e.phone && !e.email && e.contact && 'Contato: ' + e.contact, pay, e.notes].filter(Boolean).join('\n') };
+  }).sort((a, b) => a.id.localeCompare(b.id));
+}
+async function syncCalendar(force) {
+  const evs = calPayload(), sig = JSON.stringify(evs);
+  let last = ''; try { last = localStorage.getItem('ss_calsig') || ''; } catch {}
+  if (!force && sig === last) return;
+  try {
+    await D.workerAdmin('/cal/sync', { tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York', name: CONFIG.artistName, events: evs });
+    try { localStorage.setItem('ss_calsig', sig); } catch {}
+  } catch (e) { console.warn('agenda', e); }
+}
+async function calLink() {
+  const { url } = await D.workerAdmin('/cal/link');
+  return url;
+}
+function calendarCard() {
+  if (!canEdit()) return '';
+  return `<div class="card set">
+      <h3>Google Agenda e iPhone</h3>
+      <p>Os eventos do app aparecem na agenda do Google e do iPhone, e se atualizam sozinhos. Eventos "em negociação" aparecem marcados; os cancelados somem. Os valores não vão para lá.</p>
+      <div class="row-btns"><button class="btn pri" id="gAdd">＋ Google</button><button class="btn" id="iAdd">＋ iPhone</button></div>
+      <button class="link" id="calHow" style="margin-top:8px">Como funciona</button>
+    </div>`;
+}
+function bindCalendarCard() {
+  if (!$('gAdd')) return;
+  const go = async which => {
+    if (D.DEMO || !CONFIG.workerUrl) return toast('Na prévia não dá. No app de verdade, abre a agenda para assinar.');
+    try {
+      await syncCalendar(true);
+      const url = await calLink(), webcal = url.replace(/^https?:/, 'webcal:');
+      if (which === 'g') window.open('https://calendar.google.com/calendar/render?cid=' + encodeURIComponent(webcal), '_blank');
+      else if (which === 'i') location.href = webcal;
+      else { await navigator.clipboard?.writeText(url); toast('Link da agenda copiado'); }
+    } catch (e) { toast('Não foi possível: ' + e.message); }
+  };
+  $('gAdd').onclick = () => go('g');
+  $('iAdd').onclick = () => go('i');
+  $('calHow').onclick = () => {
+    openSheet(`<h2>Agenda no Google e no iPhone</h2><ol class="howto">
+      <li><b>＋ Google</b> abre o Google Agenda perguntando se quer adicionar a agenda "${esc(CONFIG.artistName)}". Confirme com a conta Google do músico. Ela aparece no app do Google Agenda do celular também.</li>
+      <li><b>＋ iPhone</b> abre o Calendário do iPhone para assinar. Toque em <b>Assinar</b> e depois em <b>OK</b>.</li>
+      <li>Daí em diante é automático: tudo que for criado ou mudado aqui no app vai para lá.</li>
+      <li>O iPhone atualiza em minutos (em Ajustes ▸ Calendário ▸ Contas ▸ Buscar, deixe "A cada 15 minutos"). O Google atualiza agendas assinadas a cada algumas horas: é limite do Google.</li>
+      <li>É só ida: o que for criado direto no Google não volta para o app. Crie sempre os eventos aqui.</li>
+    </ol>
+    <button class="btn block" id="calCopy">Copiar o link da agenda</button>
+    <p style="color:var(--muted);font-size:12.5px;margin:10px 2px 0">O link é secreto: quem tiver o link vê os eventos (sem valores). Não publique.</p>`);
+    $('calCopy').onclick = () => go('c');
+  };
 }
 
 const TYPES = ['Casamento', 'Cerimônia', 'Aniversário', 'Corporativo', 'Jantar / Restaurante', 'Outro'];
@@ -1088,6 +1328,7 @@ async function renderAjustes() {
         ${ps === 'on' ? '<button class="btn" id="sTest">Enviar teste</button>' : ''}
       </div>
     </div>
+    ${calendarCard()}
     ${teamCard()}
     <div class="card set">
       <h3>Minha conta</h3>
@@ -1103,9 +1344,10 @@ async function renderAjustes() {
   $('sOut') && ($('sOut').onclick = async () => { await D.adminSignOut(); location.reload(); });
   $('sPass') && ($('sPass').onclick = openChangePass);
   $('tAdd') && ($('tAdd').onclick = openAddMember);
+  bindCalendarCard();
   document.querySelectorAll('[data-member]').forEach(b => b.onclick = () => openMember(b.dataset.member));
   document.querySelectorAll('[data-dr]').forEach(b => b.onclick = () => { try { localStorage.setItem('sonata_demo_role', b.dataset.dr); } catch {} location.reload(); });
-  $('sReset') && ($('sReset').onclick = () => { try { localStorage.removeItem('sonata_demo_v3'); localStorage.removeItem('sonata_demo_role'); localStorage.removeItem('sonata_demo_uid'); } catch {} location.reload(); });
+  $('sReset') && ($('sReset').onclick = () => { try { localStorage.removeItem('sonata_demo_v4'); localStorage.removeItem('sonata_demo_role'); localStorage.removeItem('sonata_demo_uid'); } catch {} location.reload(); });
 }
 function copyLink() { navigator.clipboard?.writeText(chatLink()).then(() => toast('Link copiado'), () => toast(chatLink())); }
 const b64uToU8 = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); s += '='.repeat((4 - s.length % 4) % 4); return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
