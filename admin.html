@@ -242,6 +242,24 @@
   .gcolors button.on { border-color: var(--ink); box-shadow: 0 0 0 2px var(--bg) inset; }
   .gsub { font-size: 13px; color: var(--muted); margin: 14px 0 6px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
   .gok { color: var(--ok); font-weight: 600; }
+  /* Resultados (funil de captação) */
+  .res { padding: 14px 14px 12px; margin-bottom: 4px; }
+  .res-h { display: flex; align-items: center; gap: 8px; }
+  .res-h h3 { margin: 0; font-size: 16px; flex: 1; }
+  .res-h button.tg { border: 0; background: none; color: var(--muted); padding: 4px; }
+  .res .seg { margin: 10px 0 12px; display: flex; }
+  .res .seg button { flex: 1; white-space: nowrap; }
+  .funnel { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .funnel div { background: var(--surface-2); border-radius: 12px; padding: 9px 6px 8px; text-align: center; min-width: 0; }
+  .funnel b { display: block; font-family: var(--font-display); font-size: 24px; font-weight: 500; line-height: 1.1; }
+  .funnel small { display: block; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .funnel em { display: block; font-style: normal; font-size: 11px; color: var(--gold); margin-top: 2px; }
+  .funnel .prev { color: var(--muted); }
+  .rtable { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13.5px; }
+  .rtable th { text-align: right; font-weight: 500; color: var(--muted); font-size: 11.5px; padding: 0 0 6px 6px; }
+  .rtable th:first-child, .rtable td:first-child { text-align: left; padding-left: 0; }
+  .rtable td { text-align: right; padding: 7px 0 7px 6px; border-top: 1px solid var(--line); }
+  .res-note { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
   /* Clientes: lista estilo Todoist */
   .stage-h { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: none; padding: 16px 4px 8px; color: var(--ink); text-align: left; }
   .stage-h b { font-family: var(--font-display); font-size: 21px; font-weight: 600; }
@@ -395,6 +413,7 @@
 import { CONFIG } from './config.js';
 import * as D from './data.js';
 import { parseIcs } from './gcal.js';
+import { SOURCES } from './track.js';
 const { esc } = D;
 const $ = id => document.getElementById(id);
 const ICON = {
@@ -866,6 +885,70 @@ function saveLead(g, fields) {
   if ('note' in fields || 'follow' in fields) fields.leadAt = t;
   return D.saveConversation(g.id, fields);
 }
+/* ───── Resultados: acessos → conversas → contatos → fechados ───── */
+let resPeriod = (() => { try { return localStorage.getItem('ss_res_period') || 'mes'; } catch { return 'mes'; } })();
+let resOpen = (() => { try { return localStorage.getItem('ss_res_open') !== '0'; } catch { return true; } })();
+let visits = null, visitsAt = 0, visitsLoading = false;
+async function loadVisitsCached(force) {
+  if (visitsLoading || (!force && visits && Date.now() - visitsAt < 2 * 60e3)) return;
+  visitsLoading = true;
+  try { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); d.setDate(d.getDate() - 7); visits = await D.loadVisits(ymd(d)); visitsAt = Date.now(); }
+  catch (e) { console.warn('visitas', e); visits = visits || []; }
+  finally { visitsLoading = false; }
+  if (tab === 'clientes') renderLeads();
+}
+function periodRange(k) {
+  const t = new Date(), first = new Date(t.getFullYear(), t.getMonth(), 1);
+  if (k === '7d') { const a = new Date(t); a.setDate(t.getDate() - 6); const pa = new Date(a); pa.setDate(a.getDate() - 7); const pb = new Date(a); pb.setDate(a.getDate() - 1); return { a: ymd(a), b: ymd(t), pa: ymd(pa), pb: ymd(pb), prevLabel: '7 dias antes' }; }
+  if (k === 'passado') { const a = new Date(t.getFullYear(), t.getMonth() - 1, 1), b = new Date(t.getFullYear(), t.getMonth(), 0); return { a: ymd(a), b: ymd(b) }; }
+  // este mês, comparado com os mesmos dias do mês passado
+  const pa = new Date(t.getFullYear(), t.getMonth() - 1, 1), pb = new Date(t.getFullYear(), t.getMonth() - 1, Math.min(t.getDate(), new Date(t.getFullYear(), t.getMonth(), 0).getDate()));
+  return { a: ymd(first), b: ymd(t), pa: ymd(pa), pb: ymd(pb), prevLabel: 'mesmo período do mês passado' };
+}
+function funnelFor(a, b) {
+  const inR = d => d >= a && d <= b;
+  const vs = (visits || []).filter(v => inR(v.day));
+  const chats = groups.filter(g => !g.onlyManual).map(g => {
+    const real = (g.members || [g]).filter(x => !x.manual).sort((x, y) => (x.createdAt || 0) - (y.createdAt || 0));
+    const f = real[0] || g; return { g, day: f.createdAt ? ymd(new Date(f.createdAt)) : '', src: f.src || '' };
+  }).filter(x => x.day && inR(x.day));
+  const by = {};
+  const row = k => by[k] ||= { site: 0, chat: 0, conv: 0, contato: 0, fechado: 0 };
+  vs.forEach(v => row(v.src)[v.page === 'site' ? 'site' : 'chat']++);
+  chats.forEach(c => { const r = row(c.src || 'antes'); r.conv++; if (c.g.phone || c.g.email) r.contato++; if (leadStage(c.g) === 'fechado') r.fechado++; });
+  const tot = { site: vs.filter(v => v.page === 'site').length, chat: vs.filter(v => v.page === 'chat').length, conv: chats.length,
+    contato: chats.filter(c => c.g.phone || c.g.email).length, fechado: chats.filter(c => leadStage(c.g) === 'fechado').length };
+  return { tot, by };
+}
+function resultsCard() {
+  if (!resOpen) return `<div class="card res"><div class="res-h"><h3>Resultados</h3><button class="tg" id="resTg" aria-label="Mostrar">${CHEV.replace('class="chev"', 'class="chev" style="transform:rotate(-90deg);width:18px;height:18px"')}</button></div></div>`;
+  if (!visits) { loadVisitsCached(); return `<div class="card res"><div class="res-h"><h3>Resultados</h3></div><p class="res-note">Carregando…</p></div>`; }
+  loadVisitsCached();
+  const r = periodRange(resPeriod), cur = funnelFor(r.a, r.b), prev = r.pa ? funnelFor(r.pa, r.pb).tot : null;
+  const pct = (x, y) => y ? Math.round(x / y * 100) + '%' : '–';
+  const cell = (k, label, rate) => `<div><b>${cur.tot[k]}</b><small>${label}</small>${rate ? `<em>${rate}</em>` : ''}${prev ? `<em class="prev">antes: ${prev[k]}</em>` : ''}</div>`;
+  const rows = Object.entries(cur.by).filter(([, v]) => v.chat || v.conv || v.site).sort((x, y) => (y[1].chat + y[1].conv) - (x[1].chat + x[1].conv));
+  const name = k => k === 'antes' ? 'Antes do contador' : SOURCES[k] || k;
+  return `<div class="card res">
+    <div class="res-h"><h3>Resultados</h3><button class="tg" id="resTg" aria-label="Recolher">${CHEV.replace('class="chev"', 'class="chev" style="width:18px;height:18px"')}</button></div>
+    <div class="seg" id="resSeg">${[['7d', '7 dias'], ['mes', 'Este mês'], ['passado', 'Mês passado']].map(([k, v]) => `<button type="button" data-p="${k}" class="${k === resPeriod ? 'on' : ''}">${v}</button>`).join('')}</div>
+    <div class="funnel">
+      ${cell('chat', 'Acessos')}
+      ${cell('conv', 'Conversas', pct(cur.tot.conv, cur.tot.chat))}
+      ${cell('contato', 'Contatos')}
+      ${cell('fechado', 'Fechados', pct(cur.tot.fechado, cur.tot.conv))}
+    </div>
+    ${rows.length ? `<table class="rtable"><thead><tr><th>Origem</th><th>Site</th><th>Chat</th><th>Conversas</th><th>Fechados</th></tr></thead><tbody>
+      ${rows.map(([k, v]) => `<tr><td>${esc(name(k))}</td><td>${v.site || '–'}</td><td>${v.chat || '–'}</td><td>${v.conv || '–'}</td><td>${v.fechado || '–'}</td></tr>`).join('')}
+    </tbody></table>` : ''}
+    <p class="res-note">Acessos = pessoas que abriram o chat; as % mostram quantas passaram para a etapa seguinte. Site: ${cur.tot.site} visita${cur.tot.site === 1 ? '' : 's'} no período${prev ? ` (antes: ${prev.site})` : ''}. Cada pessoa conta uma vez por dia. ${prev ? 'Comparação: ' + r.prevLabel + '.' : ''}</p>
+  </div>`;
+}
+function bindResults() {
+  $('resTg') && ($('resTg').onclick = () => { resOpen = !resOpen; try { localStorage.setItem('ss_res_open', resOpen ? '1' : '0'); } catch {} renderLeads(); });
+  document.querySelectorAll('#resSeg [data-p]').forEach(b => b.onclick = () => { resPeriod = b.dataset.p; try { localStorage.setItem('ss_res_period', resPeriod); } catch {} renderLeads(); });
+}
+
 let leadsClosed = (() => { try { return JSON.parse(localStorage.getItem('ss_leads_closed')) || { fechado: true, cancelado: true }; } catch { return { fechado: true, cancelado: true }; } })();
 function renderLeads() {
   const box = $('tab-clientes');
@@ -891,12 +974,13 @@ function renderLeads() {
       <button class="body" data-lead="${esc(g.id)}"><b>${esc(g.name || g.phone || 'Visitante')}</b>${sub ? `<p>${esc(sub)}</p>` : ''}${tags.length ? `<div class="tags">${tags.join('')}</div>` : ''}</button>
     </div>`;
   };
-  box.innerHTML = Object.keys(STAGES).map(k => {
+  box.innerHTML = resultsCard() + Object.keys(STAGES).map(k => {
     const closed = !!leadsClosed[k];
     return `<button class="stage-h${closed ? ' closed' : ''}" data-sec="${k}"><span class="dotc" style="background:${STAGE_C[k]}"></span><b>${STAGES[k]}</b><span class="n">${by[k].length}</span>${CHEV}</button>
       ${closed ? '' : `<div class="card list">${by[k].map(row).join('') || `<div class="lead-empty">${k === 'novo' ? 'Ninguém esperando o primeiro retorno.' : 'Nenhum cliente aqui.'}</div>`}
       ${k === 'novo' && canEdit() ? '<button class="add-lead" id="addLead"><span>＋</span>Adicionar cliente</button>' : ''}</div>`}`;
   }).join('') + '<p style="text-align:center;color:var(--muted);font-size:12.5px;margin:18px 10px 0">Toque no círculo para passar o cliente para a próxima etapa.</p>';
+  bindResults();
   box.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => { leadsClosed[b.dataset.sec] = !leadsClosed[b.dataset.sec]; try { localStorage.setItem('ss_leads_closed', JSON.stringify(leadsClosed)); } catch {} renderLeads(); });
   box.querySelectorAll('[data-lead]').forEach(b => b.onclick = () => openLead(b.dataset.lead));
   box.querySelectorAll('[data-tick]').forEach(b => b.onclick = async () => {

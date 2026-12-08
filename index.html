@@ -243,6 +243,8 @@ footer a:hover { color: var(--gold); }
 
 <script type="module">
 import { CONFIG } from './config.js';
+import { logVisit } from './track.js';
+logVisit('site');
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -336,7 +338,7 @@ function apply() {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-t]').forEach(el => { const v = t[el.dataset.t]; if (v == null) return; el.hasAttribute('data-html') ? el.innerHTML = v : el.textContent = v; });
   document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
-  document.querySelectorAll('a.book').forEach(a => a.href = 'chat.html?lang=' + lang);
+  document.querySelectorAll('a.book').forEach(a => a.href = 'chat.html?lang=' + lang + '&src=site');
   $('services-grid').innerHTML = t.svc.map(([i, h, p]) => `<article class="svc"><div class="ico">${ICONS[i]}</div><h3>${esc(h)}</h3><p>${esc(p)}</p></article>`).join('');
   $('steps').innerHTML = t.steps.map(([h, p], n) => `<div class="step"><b>0${n + 1}</b><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join('');
   const fb = $('igBox').querySelector('.ig-fallback');

@@ -127,6 +127,19 @@ export async function watchConversations(cb) {
   const q = fs.query(fs.collection(db, 'conversations'), fs.orderBy('updatedAt', 'desc'));
   return fs.onSnapshot(q, qs => cb(qs.docs.map(d => ({ id: d.id, ...d.data() }))), e => console.warn(e));
 }
+// Acessos ao site e ao chat a partir de um dia (AAAA-MM-DD). Só a equipe lê.
+export async function loadVisits(fromDay) {
+  if (DEMO) {
+    let l = []; try { l = JSON.parse(localStorage.getItem('sonata_demo_visits') || '[]'); } catch {}
+    // alguns acessos de exemplo para a prévia
+    const ex = [], srcs = ['instagram', 'instagram', 'instagram', 'linktree', 'site', 'direto', 'facebook'];
+    for (let i = 0; i < 40; i++) { const d = new Date(); d.setDate(d.getDate() - (i % 35)); const day = d.toISOString().slice(0, 10); ex.push({ page: i % 3 ? 'chat' : 'site', src: srcs[i % srcs.length], day }); }
+    return [...ex, ...l].filter(v => v.day >= fromDay);
+  }
+  const { fs, db } = await loadFb();
+  const qs = await fs.getDocs(fs.query(fs.collection(db, 'visits'), fs.where('day', '>=', fromDay)));
+  return qs.docs.map(d => d.data());
+}
 export async function saveConversation(cid, fields) {
   if (DEMO) { const s = load(); s.c[cid] = { ...(s.c[cid] || {}), ...fields, id: cid }; return save(s); }
   const { fs, db } = await loadFb();

@@ -71,6 +71,12 @@ Quem recebe e-mail:
 - O **＋** adiciona cliente que chegou por telefone ou indicação. Se ele depois escrever no chat com o mesmo celular, junta tudo.
 - O número vermelho na aba mostra quem está em primeiro contato ou com retorno vencido.
 
+## 4c-2. Resultados (contador de captação)
+- No topo da aba **Clientes**: acessos ao chat → conversas → contatos → fechados, com a % de cada etapa, por período (7 dias, este mês, mês passado) e por origem.
+- O site e o chat gravam um registro mínimo por pessoa por dia na coleção `visits` (página, origem, dia, idioma), sem dado pessoal. Código em `track.js`.
+- A origem é descoberta sozinha, sem mudar links publicados: navegador do Instagram/Facebook, vindo do Linktree, botões do site (`src=site`) ou Direto/outros. Um link com `?src=nome` força a origem.
+- As regras do Firestore deixam qualquer um só **criar** esse registro (com campos limitados) e só a equipe ler.
+
 ## 4d. Google Agenda e iPhone
 - Em *Ajustes ▸ Google Agenda e iPhone*, o músico toca em **＋ Google** (ou **＋ iPhone**) e confirma. A agenda do app aparece lá e se atualiza sozinha.
 - O app manda os eventos para o Worker (rota `/cal/sync`), que publica um link secreto `.ics` (`/cal/<chave>.ics`). Valores não vão para lá.

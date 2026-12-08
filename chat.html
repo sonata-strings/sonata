@@ -102,6 +102,8 @@
 <script type="module">
 import { CONFIG } from './config.js';
 import * as D from './data.js';
+import { logVisit, sessionSource } from './track.js';
+logVisit('chat');
 
 const A = CONFIG.artistName;
 const T = {
@@ -252,7 +254,7 @@ $('form').addEventListener('submit', async e => {
   const p = { from: 'visitor', text, createdAt: now, pending: true };
   pending.push(p); $('input').value = ''; grow(); render();
   try {
-    if (isNew) await D.saveConversation(cid, { name, contact, phone, email, phoneKey: key, ...(resuming ? { resumed: true } : {}), navLang, lang: navLang, createdAt: now, updatedAt: now, lastText: text, lastFrom: 'visitor', unreadAdmin: true, visitorSeenAt: now });
+    if (isNew) await D.saveConversation(cid, { name, contact, phone, email, phoneKey: key, src: sessionSource(), ...(resuming ? { resumed: true } : {}), navLang, lang: navLang, createdAt: now, updatedAt: now, lastText: text, lastFrom: 'visitor', unreadAdmin: true, visitorSeenAt: now });
     const mid = await D.addMessage(cid, { from: 'visitor', text, createdAt: now });
     pending = pending.filter(x => x !== p); render();
     // traduz para português e avisa o músico
