@@ -260,6 +260,7 @@
   .rtable th:first-child, .rtable td:first-child { text-align: left; padding-left: 0; }
   .rtable td { text-align: right; padding: 7px 0 7px 6px; border-top: 1px solid var(--line); }
   .res-note { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
+  .rtable tr.tot td { font-weight: 600; border-top: 1px solid var(--muted); }
   /* Clientes: lista estilo Todoist */
   .stage-h { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: none; padding: 16px 4px 8px; color: var(--ink); text-align: left; }
   .stage-h b { font-family: var(--font-display); font-size: 21px; font-weight: 600; }
@@ -413,7 +414,6 @@
 import { CONFIG } from './config.js';
 import * as D from './data.js';
 import { parseIcs } from './gcal.js';
-import { SOURCES } from './track.js';
 const { esc } = D;
 const $ = id => document.getElementById(id);
 const ICON = {
@@ -885,68 +885,42 @@ function saveLead(g, fields) {
   if ('note' in fields || 'follow' in fields) fields.leadAt = t;
   return D.saveConversation(g.id, fields);
 }
-/* ───── Resultados: acessos → conversas → contatos → fechados ───── */
-let resPeriod = (() => { try { return localStorage.getItem('ss_res_period') || 'mes'; } catch { return 'mes'; } })();
-let resOpen = (() => { try { return localStorage.getItem('ss_res_open') !== '0'; } catch { return true; } })();
+/* ───── Captação (Ajustes): total por origem, desde que o contador começou ───── */
 let visits = null, visitsAt = 0, visitsLoading = false;
 async function loadVisitsCached(force) {
   if (visitsLoading || (!force && visits && Date.now() - visitsAt < 2 * 60e3)) return;
   visitsLoading = true;
-  try { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); d.setDate(d.getDate() - 7); visits = await D.loadVisits(ymd(d)); visitsAt = Date.now(); }
+  try { visits = await D.loadVisits('2000-01-01'); visitsAt = Date.now(); }
   catch (e) { console.warn('visitas', e); visits = visits || []; }
   finally { visitsLoading = false; }
-  if (tab === 'clientes') renderLeads();
+  if (tab === 'ajustes') renderAjustes();
 }
-function periodRange(k) {
-  const t = new Date(), first = new Date(t.getFullYear(), t.getMonth(), 1);
-  if (k === '7d') { const a = new Date(t); a.setDate(t.getDate() - 6); const pa = new Date(a); pa.setDate(a.getDate() - 7); const pb = new Date(a); pb.setDate(a.getDate() - 1); return { a: ymd(a), b: ymd(t), pa: ymd(pa), pb: ymd(pb), prevLabel: '7 dias antes' }; }
-  if (k === 'passado') { const a = new Date(t.getFullYear(), t.getMonth() - 1, 1), b = new Date(t.getFullYear(), t.getMonth(), 0); return { a: ymd(a), b: ymd(b) }; }
-  // este mês, comparado com os mesmos dias do mês passado
-  const pa = new Date(t.getFullYear(), t.getMonth() - 1, 1), pb = new Date(t.getFullYear(), t.getMonth() - 1, Math.min(t.getDate(), new Date(t.getFullYear(), t.getMonth(), 0).getDate()));
-  return { a: ymd(first), b: ymd(t), pa: ymd(pa), pb: ymd(pb), prevLabel: 'mesmo período do mês passado' };
-}
-function funnelFor(a, b) {
-  const inR = d => d >= a && d <= b;
-  const vs = (visits || []).filter(v => inR(v.day));
-  const chats = groups.filter(g => !g.onlyManual).map(g => {
-    const real = (g.members || [g]).filter(x => !x.manual).sort((x, y) => (x.createdAt || 0) - (y.createdAt || 0));
-    const f = real[0] || g; return { g, day: f.createdAt ? ymd(new Date(f.createdAt)) : '', src: f.src || '' };
-  }).filter(x => x.day && inR(x.day));
-  const by = {};
-  const row = k => by[k] ||= { site: 0, chat: 0, conv: 0, contato: 0, fechado: 0 };
-  vs.forEach(v => row(v.src)[v.page === 'site' ? 'site' : 'chat']++);
-  chats.forEach(c => { const r = row(c.src || 'antes'); r.conv++; if (c.g.phone || c.g.email) r.contato++; if (leadStage(c.g) === 'fechado') r.fechado++; });
-  const tot = { site: vs.filter(v => v.page === 'site').length, chat: vs.filter(v => v.page === 'chat').length, conv: chats.length,
-    contato: chats.filter(c => c.g.phone || c.g.email).length, fechado: chats.filter(c => leadStage(c.g) === 'fechado').length };
-  return { tot, by };
-}
-function resultsCard() {
-  if (!resOpen) return `<div class="card res"><div class="res-h"><h3>Resultados</h3><button class="tg" id="resTg" aria-label="Mostrar">${CHEV.replace('class="chev"', 'class="chev" style="transform:rotate(-90deg);width:18px;height:18px"')}</button></div></div>`;
-  if (!visits) { loadVisitsCached(); return `<div class="card res"><div class="res-h"><h3>Resultados</h3></div><p class="res-note">Carregando…</p></div>`; }
+const CAP_ROWS = [['instagram', 'Instagram'], ['linktree', 'Linktree'], ['site', 'Site'], ['outros', 'Outros']];
+const capKey = src => ['instagram', 'linktree', 'site'].includes(src) ? src : 'outros';
+function captacaoCard() {
+  if (!visits) { loadVisitsCached(); return `<div class="card set"><h3>Captação</h3><p>Carregando…</p></div>`; }
   loadVisitsCached();
-  const r = periodRange(resPeriod), cur = funnelFor(r.a, r.b), prev = r.pa ? funnelFor(r.pa, r.pb).tot : null;
-  const pct = (x, y) => y ? Math.round(x / y * 100) + '%' : '–';
-  const cell = (k, label, rate) => `<div><b>${cur.tot[k]}</b><small>${label}</small>${rate ? `<em>${rate}</em>` : ''}${prev ? `<em class="prev">antes: ${prev[k]}</em>` : ''}</div>`;
-  const rows = Object.entries(cur.by).filter(([, v]) => v.chat || v.conv || v.site).sort((x, y) => (y[1].chat + y[1].conv) - (x[1].chat + x[1].conv));
-  const name = k => k === 'antes' ? 'Antes do contador' : SOURCES[k] || k;
-  return `<div class="card res">
-    <div class="res-h"><h3>Resultados</h3><button class="tg" id="resTg" aria-label="Recolher">${CHEV.replace('class="chev"', 'class="chev" style="width:18px;height:18px"')}</button></div>
-    <div class="seg" id="resSeg">${[['7d', '7 dias'], ['mes', 'Este mês'], ['passado', 'Mês passado']].map(([k, v]) => `<button type="button" data-p="${k}" class="${k === resPeriod ? 'on' : ''}">${v}</button>`).join('')}</div>
-    <div class="funnel">
-      ${cell('chat', 'Acessos')}
-      ${cell('conv', 'Conversas', pct(cur.tot.conv, cur.tot.chat))}
-      ${cell('contato', 'Contatos')}
-      ${cell('fechado', 'Fechados', pct(cur.tot.fechado, cur.tot.conv))}
-    </div>
-    ${rows.length ? `<table class="rtable"><thead><tr><th>Origem</th><th>Site</th><th>Chat</th><th>Conversas</th><th>Fechados</th></tr></thead><tbody>
-      ${rows.map(([k, v]) => `<tr><td>${esc(name(k))}</td><td>${v.site || '–'}</td><td>${v.chat || '–'}</td><td>${v.conv || '–'}</td><td>${v.fechado || '–'}</td></tr>`).join('')}
-    </tbody></table>` : ''}
-    <p class="res-note">Acessos = pessoas que abriram o chat; as % mostram quantas passaram para a etapa seguinte. Site: ${cur.tot.site} visita${cur.tot.site === 1 ? '' : 's'} no período${prev ? ` (antes: ${prev.site})` : ''}. Cada pessoa conta uma vez por dia. ${prev ? 'Comparação: ' + r.prevLabel + '.' : ''}</p>
-  </div>`;
-}
-function bindResults() {
-  $('resTg') && ($('resTg').onclick = () => { resOpen = !resOpen; try { localStorage.setItem('ss_res_open', resOpen ? '1' : '0'); } catch {} renderLeads(); });
-  document.querySelectorAll('#resSeg [data-p]').forEach(b => b.onclick = () => { resPeriod = b.dataset.p; try { localStorage.setItem('ss_res_period', resPeriod); } catch {} renderLeads(); });
+  const t = {}; CAP_ROWS.forEach(([k]) => t[k] = { a: 0, c: 0, f: 0 });
+  visits.filter(v => v.page === 'chat').forEach(v => t[capKey(v.src)].a++);
+  // só conversas que começaram depois do contador (têm origem gravada)
+  groups.filter(g => !g.onlyManual).forEach(g => {
+    const first = (g.members || [g]).filter(x => !x.manual).sort((x, y) => (x.createdAt || 0) - (y.createdAt || 0))[0] || g;
+    if (!first.src) return;
+    const r = t[capKey(first.src)]; r.c++; if (leadStage(g) === 'fechado') r.f++;
+  });
+  const tot = CAP_ROWS.reduce((s, [k]) => ({ a: s.a + t[k].a, c: s.c + t[k].c, f: s.f + t[k].f }), { a: 0, c: 0, f: 0 });
+  const siteVisits = visits.filter(v => v.page === 'site').length;
+  const n = (x, one, many) => `${x} ${x === 1 ? one : many}`;
+  const line = (label, r, total) => `<tr${total ? ' class="tot"' : ''}><td>${label}</td><td>${r.a}</td><td>${r.c}</td><td>${r.f}</td></tr>`;
+  return `<div class="card set cap">
+      <h3>Captação</h3>
+      <p>Quantas pessoas abriram o chat, conversaram e fecharam, por origem.</p>
+      <table class="rtable"><thead><tr><th>Origem</th><th>Acessos</th><th>Conversas</th><th>Fechados</th></tr></thead><tbody>
+        ${CAP_ROWS.map(([k, l]) => line(l, t[k])).join('')}
+        ${line('Total', tot, true)}
+      </tbody></table>
+      <p class="res-note">${n(siteVisits, 'visita', 'visitas')} ao site. "Outros" junta Facebook, WhatsApp e quem abriu o link direto. Cada pessoa conta um acesso por dia.</p>
+    </div>`;
 }
 
 let leadsClosed = (() => { try { return JSON.parse(localStorage.getItem('ss_leads_closed')) || { fechado: true, cancelado: true }; } catch { return { fechado: true, cancelado: true }; } })();
@@ -974,13 +948,12 @@ function renderLeads() {
       <button class="body" data-lead="${esc(g.id)}"><b>${esc(g.name || g.phone || 'Visitante')}</b>${sub ? `<p>${esc(sub)}</p>` : ''}${tags.length ? `<div class="tags">${tags.join('')}</div>` : ''}</button>
     </div>`;
   };
-  box.innerHTML = resultsCard() + Object.keys(STAGES).map(k => {
+  box.innerHTML = Object.keys(STAGES).map(k => {
     const closed = !!leadsClosed[k];
     return `<button class="stage-h${closed ? ' closed' : ''}" data-sec="${k}"><span class="dotc" style="background:${STAGE_C[k]}"></span><b>${STAGES[k]}</b><span class="n">${by[k].length}</span>${CHEV}</button>
       ${closed ? '' : `<div class="card list">${by[k].map(row).join('') || `<div class="lead-empty">${k === 'novo' ? 'Ninguém esperando o primeiro retorno.' : 'Nenhum cliente aqui.'}</div>`}
       ${k === 'novo' && canEdit() ? '<button class="add-lead" id="addLead"><span>＋</span>Adicionar cliente</button>' : ''}</div>`}`;
   }).join('') + '<p style="text-align:center;color:var(--muted);font-size:12.5px;margin:18px 10px 0">Toque no círculo para passar o cliente para a próxima etapa.</p>';
-  bindResults();
   box.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => { leadsClosed[b.dataset.sec] = !leadsClosed[b.dataset.sec]; try { localStorage.setItem('ss_leads_closed', JSON.stringify(leadsClosed)); } catch {} renderLeads(); });
   box.querySelectorAll('[data-lead]').forEach(b => b.onclick = () => openLead(b.dataset.lead));
   box.querySelectorAll('[data-tick]').forEach(b => b.onclick = async () => {
@@ -1578,6 +1551,7 @@ async function renderAjustes() {
       <div class="url">${esc(chatLink())}</div>
       <div class="row-btns"><button class="btn" id="sCopy">Copiar</button><button class="btn" id="sShare">Compartilhar</button><a class="btn" href="chat.html" target="_blank" rel="noopener">Abrir</a></div>
     </div>
+    ${captacaoCard()}
     <div class="card set">
       <h3>Notificações</h3>
       <p>${ps === 'on' ? 'Ativadas neste aparelho. Você recebe um aviso a cada mensagem nova.' : ps === 'off' ? 'Receba um aviso no celular quando chegar mensagem nova.' : esc(ps)}</p>
