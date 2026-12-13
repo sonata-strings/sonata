@@ -895,8 +895,8 @@ async function loadVisitsCached(force) {
   finally { visitsLoading = false; }
   if (tab === 'ajustes') renderAjustes();
 }
-const CAP_ROWS = [['instagram', 'Instagram'], ['linktree', 'Linktree'], ['site', 'Site'], ['outros', 'Outros']];
-const capKey = src => ['instagram', 'linktree', 'site'].includes(src) ? src : 'outros';
+const CAP_ROWS = [['instagram', 'Instagram'], ['facebook', 'Facebook'], ['linktree', 'Linktree'], ['site', 'Site'], ['outros', 'Outros']];
+const capKey = src => ['instagram', 'facebook', 'linktree', 'site'].includes(src) ? src : 'outros';
 function captacaoCard() {
   if (!visits) { loadVisitsCached(); return `<div class="card set"><h3>Captação</h3><p>Carregando…</p></div>`; }
   loadVisitsCached();
@@ -919,7 +919,7 @@ function captacaoCard() {
         ${CAP_ROWS.map(([k, l]) => line(l, t[k])).join('')}
         ${line('Total', tot, true)}
       </tbody></table>
-      <p class="res-note">${n(siteVisits, 'visita', 'visitas')} ao site. "Outros" junta Facebook, WhatsApp e quem abriu o link direto. Cada pessoa conta um acesso por dia.</p>
+      <p class="res-note">${n(siteVisits, 'visita', 'visitas')} ao site. "Outros" junta WhatsApp e quem abriu o link direto. Cada pessoa conta um acesso por dia.</p>
     </div>`;
 }
 

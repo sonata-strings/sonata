@@ -72,7 +72,7 @@ Quem recebe e-mail:
 - O número vermelho na aba mostra quem está em primeiro contato ou com retorno vencido.
 
 ## 4c-2. Captação (contador)
-- Em **Ajustes ▸ Captação**: total de acessos ao chat, conversas e fechados por origem (Instagram, Linktree, Site, Outros), desde que o contador começou, e o número de visitas ao site.
+- Em **Ajustes ▸ Captação**: total de acessos ao chat, conversas e fechados por origem (Instagram, Facebook, Linktree, Site, Outros), desde que o contador começou, e o número de visitas ao site.
 - O site e o chat gravam um registro mínimo por pessoa por dia na coleção `visits` (página, origem, dia, idioma), sem dado pessoal. Código em `track.js`.
 - A origem é descoberta sozinha, sem mudar links publicados: navegador do Instagram/Facebook, vindo do Linktree, botões do site (`src=site`) ou direto. Um link com `?src=nome` força a origem.
 - As regras do Firestore deixam qualquer um só **criar** esse registro (campos limitados) e só a equipe ler.
