@@ -87,6 +87,9 @@ Quem recebe e-mail:
 - O Worker guarda os endereços (`/gcal/set`, `/gcal/clear`; o link secreto nunca volta para o app) e entrega a agenda ao app (`/gcal/raw`); quem lê e entende o .ics é o `gcal.js`, no próprio app. Só administradores veem a agenda do Google.
 - O código do Worker também fica no repositório como `worker.js`, só como cópia de segurança.
 
+## 4e. Puxar para atualizar
+- No app, com a tela no topo, puxe para baixo e solte: aparece um círculo dourado girando e o app recarrega já com a versão mais nova, na mesma aba. Não funciona com uma conversa ou uma janela aberta.
+
 ## 5. Equipe e perfis
 - **Dono** (o músico, o e-mail do `adminEmail`): vê e edita tudo e nunca pode ser removido.
 - **Administrador**: vê e edita tudo, inclusive valores e equipe.
