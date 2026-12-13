@@ -60,8 +60,8 @@ Quem recebe e-mail:
 
 ## 4b. Chat sem formulário e cliente que volta depois
 - O chat abre direto na caixa de mensagem: nada para preencher antes de escrever.
-- Depois da primeira mensagem aparece um cartão opcional: "Para não perder a resposta, deixe seu WhatsApp" (no idioma do cliente), com **Salvar** e **Agora não**.
-- No mesmo aparelho e navegador, a conversa continua sozinha. Em outro aparelho, quem salvou o WhatsApp pode tocar em "Continuar conversa" e digitar o mesmo número; as conversas com o mesmo número aparecem juntas no app.
+- Depois da primeira mensagem aparece um cartão opcional: "Para não perder a resposta, deixe seu telefone" (no idioma do cliente), com **Salvar** e **Agora não**.
+- No mesmo aparelho e navegador, a conversa continua sozinha. Em outro aparelho, quem salvou o telefone pode tocar em "Continuar conversa" e digitar o mesmo número; as conversas com o mesmo número aparecem juntas no app.
 - No app do músico: **busca** em Conversas (nome, telefone ou mensagem) e, no menu ⋯ da conversa, **Dar nome ao cliente**, **Juntar com outra conversa** (para a mesma pessoa que voltou sem deixar número) e **Desfazer junção**.
 - Por privacidade, o cliente não vê mensagens antigas num aparelho novo. O histórico completo fica só no app.
 
