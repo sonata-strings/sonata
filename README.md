@@ -74,7 +74,8 @@ Quem recebe e-mail:
 
 ## 4c-2. Captação (contador)
 - Em **Ajustes ▸ Captação**: total de acessos ao chat, conversas e fechados por origem (Instagram, Facebook, Linktree, Site, Outros), desde que o contador começou, e o número de visitas ao site.
-- O site e o chat gravam um registro mínimo por pessoa por dia na coleção `visits` (página, origem, dia, idioma), sem dado pessoal. Código em `track.js`.
+- O site e o chat gravam registros mínimos na coleção `visits` (página, origem, dia, idioma, etapa), sem dado pessoal. Código em `track.js`.
+- **Filtro de robôs:** cada abertura grava `open` (ou `bot`, se tiver sinais de ferramenta automática). Quando a pessoa toca, rola, digita ou fica 4 s na página, grava `human`. Só `human` entra em "Acessos"; robôs e quem fechou sem mexer aparecem na linha "Verificações / robôs", fora do total. Os registros antigos, sem etapa, ficam em "Antes do filtro".
 - A origem é descoberta sozinha, sem mudar links publicados: navegador do Instagram/Facebook, vindo do Linktree, botões do site (`src=site`) ou direto. Um link com `?src=nome` força a origem.
 - As regras do Firestore deixam qualquer um só **criar** esse registro (campos limitados) e só a equipe ler.
 

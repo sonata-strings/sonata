@@ -261,6 +261,7 @@
   .rtable td { text-align: right; padding: 7px 0 7px 6px; border-top: 1px solid var(--line); }
   .res-note { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
   .rtable tr.tot td { font-weight: 600; border-top: 1px solid var(--muted); }
+  .rtable tr.side td { color: var(--muted); font-style: italic; font-size: 13px; }
   /* busca em Conversas */
   .search { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 0 12px; margin-bottom: 12px; }
   .search svg { width: 18px; height: 18px; color: var(--muted); flex: none; }
@@ -960,7 +961,13 @@ function captacaoCard() {
   if (!visits) { loadVisitsCached(); return `<div class="card set"><h3>Captação</h3><p>Carregando…</p></div>`; }
   loadVisitsCached();
   const t = {}; CAP_ROWS.forEach(([k]) => t[k] = { a: 0, c: 0, f: 0 });
-  visits.filter(v => v.page === 'chat').forEach(v => t[capKey(v.src)].a++);
+  const chat = visits.filter(v => v.page === 'chat');
+  // acesso de pessoa = registro "human"; robôs e quem fechou sem mexer ficam à parte
+  chat.filter(v => v.stage === 'human').forEach(v => t[capKey(v.src)].a++);
+  const humanVids = new Set(chat.filter(v => v.stage === 'human').map(v => v.vid));
+  const bots = chat.filter(v => v.stage === 'bot').length;
+  const quick = chat.filter(v => v.stage === 'open' && !humanVids.has(v.vid)).length;
+  const legacy = chat.filter(v => !v.stage).length;
   // só conversas que começaram depois do contador (têm origem gravada)
   groups.filter(g => !g.onlyManual).forEach(g => {
     const first = (g.members || [g]).filter(x => !x.manual).sort((x, y) => (x.createdAt || 0) - (y.createdAt || 0))[0] || g;
@@ -968,17 +975,20 @@ function captacaoCard() {
     const r = t[capKey(first.src)]; r.c++; if (leadStage(g) === 'fechado') r.f++;
   });
   const tot = CAP_ROWS.reduce((s, [k]) => ({ a: s.a + t[k].a, c: s.c + t[k].c, f: s.f + t[k].f }), { a: 0, c: 0, f: 0 });
-  const siteVisits = visits.filter(v => v.page === 'site').length;
+  const site = visits.filter(v => v.page === 'site'), siteVisits = site.filter(v => v.stage === 'human' || !v.stage).length;
   const n = (x, one, many) => `${x} ${x === 1 ? one : many}`;
-  const line = (label, r, total) => `<tr${total ? ' class="tot"' : ''}><td>${label}</td><td>${r.a}</td><td>${r.c}</td><td>${r.f}</td></tr>`;
+  const line = (label, r, cls) => `<tr${cls ? ` class="${cls}"` : ''}><td>${label}</td><td>${r.a}</td><td>${r.c}</td><td>${r.f}</td></tr>`;
+  const side = (label, a) => `<tr class="side"><td>${label}</td><td>${a}</td><td></td><td></td></tr>`;
   return `<div class="card set cap">
       <h3>Captação</h3>
-      <p>Quantas pessoas abriram o chat, conversaram e fecharam, por origem.</p>
+      <p>Pessoas que abriram o chat, conversaram e fecharam, por origem.</p>
       <table class="rtable"><thead><tr><th>Origem</th><th>Acessos</th><th>Conversas</th><th>Fechados</th></tr></thead><tbody>
         ${CAP_ROWS.map(([k, l]) => line(l, t[k])).join('')}
-        ${line('Total', tot, true)}
+        ${line('Total', tot, 'tot')}
+        ${side('Verificações / robôs', bots + quick)}
+        ${legacy ? side('Antes do filtro', legacy) : ''}
       </tbody></table>
-      <p class="res-note">${n(siteVisits, 'visita', 'visitas')} ao site. "Outros" junta WhatsApp e quem abriu o link direto. Cada pessoa conta um acesso por dia.</p>
+      <p class="res-note">"Acessos" conta só pessoas: quem tocou, rolou ou ficou alguns segundos na página, uma vez por dia. "Verificações / robôs" são ferramentas automáticas e quem abriu e fechou na hora${bots || quick ? ` (${bots} robô${bots === 1 ? '' : 's'}, ${quick} sem interação)` : ''}; não entram no total. ${n(siteVisits, 'visita', 'visitas')} ao site. "Outros" junta WhatsApp e quem abriu o link direto.</p>
     </div>`;
 }
 

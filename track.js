@@ -24,25 +24,58 @@ export function detectSource() {
 const pad = n => String(n).padStart(2, '0');
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 
-export async function logVisit(page) {
-  const src = detectSource(), day = today();
-  // guarda a origem da visita para a conversa que começar depois
-  try { if (page === 'chat') sessionStorage.setItem('ss_src', src); } catch {}
-  const key = `ss_visit_${page}_${day}`;
-  try { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } catch {}
-  const lang = (navigator.language || '').slice(0, 2).toLowerCase();
-  const rec = { page, src, day, at: Date.now(), lang };
+// Sinais claros de ferramenta: navegador automatizado ou robô conhecido
+export function isBot() {
+  const ua = navigator.userAgent || '';
+  if (navigator.webdriver) return true;
+  if (/bot\b|bot\/|crawl|spider|slurp|facebookexternalhit|facebot|meta-externalagent|googlebot|google-inspectiontool|adsbot|mediapartners|bingbot|yandex|baidu|duckduck|headless|lighthouse|pagespeed|phantomjs|puppeteer|playwright|selenium|python|curl\/|wget|axios|node-fetch|go-http|preview|whatsapp\/|telegrambot|discordbot|slackbot|twitterbot|linkedinbot|pinterest|skypeuripreview|applebot/i.test(ua)) return true;
+  if (!navigator.languages || navigator.languages.length === 0) return true;
+  if (screen && (screen.width === 0 || screen.height === 0)) return true;
+  return false;
+}
+
+function send(rec) {
   const f = CONFIG.firebase || {};
   if (!f.apiKey) { // modo demonstração
     try { const k = 'sonata_demo_visits'; const l = JSON.parse(localStorage.getItem(k) || '[]'); l.push(rec); localStorage.setItem(k, JSON.stringify(l)); } catch {}
     return;
   }
+  const fields = {}; for (const [k, v] of Object.entries(rec)) fields[k] = k === 'at' ? { integerValue: String(v) } : { stringValue: String(v) };
   try {
-    await fetch(`https://firestore.googleapis.com/v1/projects/${f.projectId}/databases/(default)/documents/visits?key=${f.apiKey}`, {
-      method: 'POST', headers: { 'content-type': 'application/json' }, keepalive: true,
-      body: JSON.stringify({ fields: { page: { stringValue: page }, src: { stringValue: src }, day: { stringValue: day }, at: { integerValue: String(rec.at) }, lang: { stringValue: lang } } })
-    });
+    fetch(`https://firestore.googleapis.com/v1/projects/${f.projectId}/databases/(default)/documents/visits?key=${f.apiKey}`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, keepalive: true, body: JSON.stringify({ fields })
+    }).catch(() => {});
   } catch {}
+}
+
+// Cada abertura grava "open" (ou "bot"). Quando aparece um sinal de pessoa
+// (tocar, rolar, digitar, ou ficar 4 s com a página aberta), grava "human".
+// A pessoa conta uma vez por dia; robôs e quem fecha na hora ficam à parte.
+export function logVisit(page) {
+  const src = detectSource(), day = today();
+  try { if (page === 'chat') sessionStorage.setItem('ss_src', src); } catch {}
+  const key = `ss_human_${page}_${day}`;
+  try { if (localStorage.getItem(key)) return; } catch {}
+  const lang = (navigator.language || '').slice(0, 2).toLowerCase();
+  const vid = Math.random().toString(36).slice(2, 12);
+  const base = { page, src, day, lang, vid };
+  if (isBot()) { send({ ...base, at: Date.now(), stage: 'bot' }); return; }
+  send({ ...base, at: Date.now(), stage: 'open' });
+  let done = false, shown = 0, last = document.visibilityState === 'visible' ? Date.now() : 0;
+  const evs = ['pointerdown', 'touchstart', 'keydown', 'scroll', 'wheel', 'focusin'];
+  const human = () => {
+    if (done) return; done = true;
+    evs.forEach(e => removeEventListener(e, human, true)); clearInterval(timer);
+    try { localStorage.setItem(key, '1'); } catch {}
+    send({ ...base, at: Date.now(), stage: 'human' });
+  };
+  evs.forEach(e => addEventListener(e, human, { capture: true, passive: true }));
+  // 4 segundos com a página visível também contam como pessoa
+  const timer = setInterval(() => {
+    const now = Date.now();
+    if (document.visibilityState === 'visible') { if (last) shown += now - last; last = now; } else last = 0;
+    if (shown >= 4000) human();
+  }, 500);
 }
 
 export function sessionSource() { try { return sessionStorage.getItem('ss_src') || detectSource(); } catch { return detectSource(); } }

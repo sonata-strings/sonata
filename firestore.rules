@@ -49,7 +49,9 @@ service cloud.firestore {
     // sem dado pessoal; só a equipe lê. Ninguém edita nem apaga pelo app.
     match /visits/{id} {
       allow read: if isMember();
-      allow create: if request.resource.data.keys().hasOnly(['page', 'src', 'day', 'at', 'lang'])
+      allow create: if request.resource.data.keys().hasOnly(['page', 'src', 'day', 'at', 'lang', 'stage', 'vid'])
+        && (!('stage' in request.resource.data) || request.resource.data.stage in ['open', 'human', 'bot'])
+        && (!('vid' in request.resource.data) || (request.resource.data.vid is string && request.resource.data.vid.size() <= 20))
         && request.resource.data.page in ['chat', 'site']
         && request.resource.data.src is string && request.resource.data.src.size() <= 20
         && request.resource.data.day is string && request.resource.data.day.size() == 10
