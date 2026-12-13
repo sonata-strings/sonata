@@ -963,7 +963,8 @@ function captacaoCard() {
   const t = {}; CAP_ROWS.forEach(([k]) => t[k] = { a: 0, c: 0, f: 0 });
   const chat = visits.filter(v => v.page === 'chat');
   // acesso de pessoa = registro "human"; robôs e quem fechou sem mexer ficam à parte
-  chat.filter(v => v.stage === 'human').forEach(v => t[capKey(v.src)].a++);
+  // registros antigos (sem etapa) continuam contando como acesso, como antes do filtro
+  chat.filter(v => v.stage === 'human' || !v.stage).forEach(v => t[capKey(v.src)].a++);
   const humanVids = new Set(chat.filter(v => v.stage === 'human').map(v => v.vid));
   const bots = chat.filter(v => v.stage === 'bot').length;
   const quick = chat.filter(v => v.stage === 'open' && !humanVids.has(v.vid)).length;
@@ -986,9 +987,7 @@ function captacaoCard() {
         ${CAP_ROWS.map(([k, l]) => line(l, t[k])).join('')}
         ${line('Total', tot, 'tot')}
         ${side('Verificações / robôs', bots + quick)}
-        ${legacy ? side('Antes do filtro', legacy) : ''}
       </tbody></table>
-      <p class="res-note">"Acessos" conta só pessoas: quem tocou, rolou ou ficou alguns segundos na página, uma vez por dia. "Verificações / robôs" são ferramentas automáticas e quem abriu e fechou na hora${bots || quick ? ` (${bots} robô${bots === 1 ? '' : 's'}, ${quick} sem interação)` : ''}; não entram no total. ${n(siteVisits, 'visita', 'visitas')} ao site. "Outros" junta WhatsApp e quem abriu o link direto.</p>
     </div>`;
 }
 
