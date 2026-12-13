@@ -261,6 +261,11 @@
   .rtable td { text-align: right; padding: 7px 0 7px 6px; border-top: 1px solid var(--line); }
   .res-note { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
   .rtable tr.tot td { font-weight: 600; border-top: 1px solid var(--muted); }
+  /* busca em Conversas */
+  .search { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 0 12px; margin-bottom: 12px; }
+  .search svg { width: 18px; height: 18px; color: var(--muted); flex: none; }
+  .search input { flex: 1; min-width: 0; border: 0; background: none; outline: none; padding: 12px 0; font: inherit; color: var(--ink); }
+  .mlist { max-height: 50vh; overflow-y: auto; margin-top: 10px; }
   /* Clientes: lista estilo Todoist */
   .stage-h { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: none; padding: 16px 4px 8px; color: var(--ink); text-align: left; }
   .stage-h b { font-family: var(--font-display); font-size: 21px; font-weight: 600; }
@@ -487,8 +492,12 @@ const isEmail = s => /\S+@\S+\.\S+/.test(s || '');
 // A mais recente é a "principal": é nela que a resposta chega para o cliente.
 function convKey(c) { return c.phoneKey || D.phoneKey(c.phone) || D.phoneKey(isPhone(c.contact) ? c.contact : '') || 'id:' + c.id; }
 function groupConvs(list) {
+  // junta pelo mesmo celular E pelas junções feitas à mão (mergeKey)
+  const parent = {}, find = x => parent[x] === x ? x : (parent[x] = find(parent[x]));
+  const union = (a, b) => { parent[a] ??= a; parent[b] ??= b; const ra = find(a), rb = find(b); if (ra !== rb) parent[ra] = rb; };
+  for (const c of list) { const id = 'id:' + c.id; parent[id] ??= id; const pk = convKey(c); if (pk !== id) union(id, pk); if (c.mergeKey) union(id, 'mk:' + c.mergeKey); }
   const map = new Map();
-  for (const c of list) { const k = convKey(c); (map.get(k) || map.set(k, []).get(k)).push(c); }
+  for (const c of list) { const k = find('id:' + c.id); (map.get(k) || map.set(k, []).get(k)).push(c); }
   return [...map.values()].map(ms => {
     ms.sort((a, b) => (!!a.manual - !!b.manual) || (b.updatedAt || 0) - (a.updatedAt || 0));
     const p = ms[0], pick = f => (ms.find(x => x[f]) || {})[f] || '';
@@ -584,17 +593,24 @@ function renderConv() {
     box.innerHTML = pushBanner() + `<div class="card empty"><h3>Nenhuma conversa ainda</h3>Quando alguém tocar no seu link, a conversa aparece aqui.<div class="url" style="margin-top:14px">${esc(chatLink())}</div><button class="btn" id="copy0">Copiar link</button></div>`;
     $('copy0').onclick = copyLink; bindPushBanner(); return;
   }
-  box.innerHTML = pushBanner() + `<div class="card list">${chats.map(c => `
+  const q = convQuery.trim().toLowerCase();
+  const norm = x => String(x || '').toLowerCase();
+  const shown = !q ? chats : chats.filter(g => [g.name, g.phone, g.email, g.lastText, ...(g.members || []).flatMap(m => [m.name, m.lastText])].some(x => norm(x).includes(q)) || (q.replace(/\D/g, '').length >= 3 && norm(g.phone).replace(/\D/g, '').includes(q.replace(/\D/g, ''))));
+  box.innerHTML = pushBanner() + `<div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="convQ" type="search" placeholder="Procurar por nome, telefone ou mensagem" value="${esc(convQuery)}" autocomplete="off"></div>`
+    + (shown.length ? '' : `<p style="text-align:center;color:var(--muted);margin:24px 0">Nenhuma conversa encontrada.</p>`)
+    + `<div class="card list"${shown.length ? '' : ' hidden'}>${shown.map(c => `
     <button class="item${c.unreadAdmin ? ' unread' : ''}" data-cid="${esc(c.id)}">
       ${avatar(c.name)}
       <div class="grow">
-        <div class="l1"><b>${esc(c.name || 'Visitante')}</b><time>${c.updatedAt ? relTime(c.updatedAt) : ''}</time></div>
+        <div class="l1"><b>${esc(c.name || c.phone || 'Visitante')}</b><time>${c.updatedAt ? relTime(c.updatedAt) : ''}</time></div>
         <div class="l2"><span class="txt">${c.lastFrom === 'admin' ? 'Você: ' : ''}${esc(c.lastText || '')}</span>${c.lang && c.lang !== 'pt' ? `<span class="lang">${esc(c.lang)}</span>` : ''}${c.unreadAdmin ? '<span class="udot"></span>' : ''}</div>
       </div>
     </button>`).join('')}</div>`;
   box.querySelectorAll('[data-cid]').forEach(b => b.onclick = () => openChat(b.dataset.cid));
+  $('convQ').oninput = e => { convQuery = e.target.value; const pos = e.target.selectionStart; renderConv(); const i = $('convQ'); i.focus(); try { i.setSelectionRange(pos, pos); } catch {} };
   bindPushBanner();
 }
+let convQuery = '';
 
 /* ───── aviso para ativar as notificações ───── */
 let pushStatus = null;
@@ -754,16 +770,59 @@ $('cmore').onclick = () => {
     <div class="menu">
       ${c.phone ? `<a class="btn block" target="_blank" rel="noopener" href="https://wa.me/${(D.phoneKey(c.phone) || c.phone.replace(/\D/g, ''))}">Abrir no WhatsApp</a>` : ''}
       ${c.email ? `<a class="btn block" href="mailto:${esc(c.email)}">Enviar e-mail</a>` : ''}
-      ${canEdit() ? `<button class="btn block" id="mEvent">Criar evento na agenda</button>
+      ${canEdit() ? `<button class="btn block" id="mName">${c.name ? 'Mudar o nome do cliente' : 'Dar nome ao cliente'}</button>
+      <button class="btn block" id="mMerge">Juntar com outra conversa</button>
+      ${(c.members || []).some(m => m.mergeKey) ? '<button class="btn block" id="mSplit">Desfazer junção</button>' : ''}
+      <button class="btn block" id="mEvent">Criar evento na agenda</button>
       <button class="btn block danger" id="mDel">Apagar conversa</button>` : ''}
     </div>`);
   if (!canEdit()) return;
   $('mEvent').onclick = () => $('cevent').onclick();
+  $('mName').onclick = () => openRename(c);
+  $('mMerge').onclick = () => openMerge(c);
+  $('mSplit') && ($('mSplit').onclick = async () => {
+    if (!confirmTwice($('mSplit'))) return;
+    await Promise.all((c.members || []).filter(m => m.mergeKey).map(m => D.saveConversation(m.id, { mergeKey: null })));
+    closeSheet(); toast('Conversas separadas');
+  });
   $('mDel').onclick = async () => {
     if (!confirmTwice($('mDel'))) return;
     const ids = openIds.length ? openIds.slice() : [openCid]; closeSheet(); closeChat(); await Promise.all(ids.map(id => D.deleteConversation(id))); toast('Conversa apagada');
   };
 };
+function openRename(c) {
+  openSheet(`<h2>Nome do cliente</h2>
+    <form id="rnForm"><div class="f"><input name="name" value="${esc(c.name || '')}" placeholder="Ex.: Maria (casamento junho)" autocomplete="off" required></div>
+    <button class="btn pri block" type="submit">Salvar</button></form>`);
+  const inp = $('rnForm').name; inp.focus();
+  $('rnForm').onsubmit = async e => {
+    e.preventDefault(); const name = inp.value.trim(); if (!name) return;
+    // grava em todas as conversas da mesma pessoa, para o nome valer em qualquer aparelho
+    await Promise.all((c.members || [c]).map(m => D.saveConversation(m.id, { name })));
+    closeSheet(); toast('Nome salvo');
+  };
+}
+function openMerge(c) {
+  const others = groups.filter(g => g.id !== c.id && !g.ids.some(id => (c.ids || [c.id]).includes(id)));
+  const row = g => `<button class="item" data-mg="${esc(g.id)}">${avatar(g.name)}<div class="grow"><div class="l1"><b>${esc(g.name || g.phone || 'Visitante')}</b><time>${g.updatedAt ? relTime(g.updatedAt) : ''}</time></div><div class="l2"><span class="txt">${esc(g.onlyManual ? 'Cadastro manual' : (g.lastText || ''))}</span></div></div></button>`;
+  openSheet(`<h2>Juntar com outra conversa</h2>
+    <p style="color:var(--muted);font-size:14px;margin:-4px 0 10px">Escolha a outra conversa da mesma pessoa. O histórico fica num fio só, e suas respostas vão para o aparelho que ela usou por último.</p>
+    <div class="search" style="margin-bottom:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="mgQ" type="search" placeholder="Procurar por nome ou mensagem" autocomplete="off"></div>
+    <div class="card list mlist" id="mgList">${others.map(row).join('') || '<p style="padding:14px;color:var(--muted)">Não há outras conversas.</p>'}</div>`);
+  $('mgQ').oninput = () => {
+    const q = $('mgQ').value.trim().toLowerCase();
+    $('mgList').querySelectorAll('[data-mg]').forEach(b => b.hidden = q && !b.textContent.toLowerCase().includes(q));
+  };
+  $('mgList').querySelectorAll('[data-mg]').forEach(b => b.onclick = async () => {
+    if (!b.dataset.armed) { document.querySelectorAll('[data-mg]').forEach(x => { delete x.dataset.armed; x.style.outline = ''; }); b.dataset.armed = 1; b.style.outline = '2px solid var(--gold)'; toast('Toque de novo para juntar'); return; }
+    const g = groups.find(x => x.id === b.dataset.mg); if (!g) return;
+    const all = [...(c.members || [c]), ...(g.members || [g])];
+    const key = all.map(m => m.mergeKey).find(Boolean) || ('m' + Date.now().toString(36));
+    const name = c.name || g.name || '';
+    await Promise.all(all.map(m => D.saveConversation(m.id, { mergeKey: key, ...(name && !m.name ? { name } : {}) })));
+    closeSheet(); toast('Conversas juntadas ✓');
+  });
+}
 // confirmação sem pop-up: o primeiro toque pede confirmação
 function confirmTwice(btn) {
   if (btn.dataset.armed) return true;

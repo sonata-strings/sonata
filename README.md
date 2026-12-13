@@ -58,11 +58,12 @@ Quem recebe e-mail:
 - **O músico** recebe na primeira mensagem de cada conversa e, depois, no máximo um a cada 15 minutos por conversa.
 - **O cliente** (se deixou e-mail) recebe quando o músico responde e ele não está com o chat aberto. É no máximo um a cada 10 minutos, já traduzido.
 
-## 4b. Cliente que volta depois
-- No primeiro contato o chat pede **nome + celular** (obrigatório) e e-mail (opcional). O celular funciona como uma conta temporária, sem SMS.
-- No mesmo aparelho e navegador, a conversa continua sozinha.
-- Em outro aparelho, o cliente toca em **"Já conversou com a gente? Continuar conversa"** e digita o mesmo celular. As mensagens novas entram na mesma conversa do app do músico, com o aviso "Cliente voltou por outro aparelho".
-- Por privacidade, o cliente **não vê** as mensagens antigas no aparelho novo. O histórico completo fica só no app.
+## 4b. Chat sem formulário e cliente que volta depois
+- O chat abre direto na caixa de mensagem: nada para preencher antes de escrever.
+- Depois da primeira mensagem aparece um cartão opcional: "Para não perder a resposta, deixe seu WhatsApp" (no idioma do cliente), com **Salvar** e **Agora não**.
+- No mesmo aparelho e navegador, a conversa continua sozinha. Em outro aparelho, quem salvou o WhatsApp pode tocar em "Continuar conversa" e digitar o mesmo número; as conversas com o mesmo número aparecem juntas no app.
+- No app do músico: **busca** em Conversas (nome, telefone ou mensagem) e, no menu ⋯ da conversa, **Dar nome ao cliente**, **Juntar com outra conversa** (para a mesma pessoa que voltou sem deixar número) e **Desfazer junção**.
+- Por privacidade, o cliente não vê mensagens antigas num aparelho novo. O histórico completo fica só no app.
 
 ## 4c. Aba Clientes (lista estilo Todoist)
 - Fica entre Conversas e Agenda, com quatro grupos: **Primeiro contato, Negociando, Fechado e Cancelado**.
