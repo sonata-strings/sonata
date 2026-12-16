@@ -5,12 +5,15 @@
 // ─────────────────────────────────────────────────────────────
 import { CONFIG } from './config.js';
 
-export const SOURCES = { instagram: 'Instagram', facebook: 'Facebook', linktree: 'Linktree', site: 'Site', google: 'Google', whatsapp: 'WhatsApp', direto: 'Direto / outros' };
+export const SOURCES = { anuncio: 'Anúncio Meta', instagram: 'Instagram', facebook: 'Facebook', linktree: 'Linktree', site: 'Site', google: 'Google', whatsapp: 'WhatsApp', direto: 'Direto / outros' };
 
 // De onde a pessoa veio, sem precisar mudar nenhum link já publicado
 export function detectSource() {
   const q = (new URLSearchParams(location.search).get('src') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 20);
   if (q) return q;
+  // link de anúncio (o gestor de tráfego coloca UTM nos links dos anúncios)
+  const sp = new URLSearchParams(location.search);
+  if (sp.get('utm_campaign') || /paid|cpc|ads?|meta|facebook|fb|ig|instagram/i.test(sp.get('utm_source') || '') && sp.get('utm_medium')) return 'anuncio';
   const ua = navigator.userAgent || '', ref = document.referrer || '';
   if (/linktr\.ee|linktree/i.test(ref)) return 'linktree';
   if (/Instagram/i.test(ua) || /instagram\.com/i.test(ref)) return 'instagram';

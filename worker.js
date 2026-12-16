@@ -5,6 +5,7 @@
 //  • /subscribe, /test, /badge → só quem está logado e faz parte da equipe
 //  • /cal/sync, /cal/link → o app manda a agenda; /cal/<chave>.ics → agenda assinada (Google / iPhone)
 //  • /gcal/set, /gcal/clear, /gcal/raw → o app lê a agenda do Google (endereço secreto iCal)
+//  • /meta (público) e /meta/close (equipe) → API de Conversões do Meta (secret META_TOKEN)
 //
 //  Ligações (Settings ▸ Bindings):
 //    AI    → Workers AI
@@ -65,6 +66,12 @@ export default {
         return json(await translate(env, text, target, hint));
       }
 
+      // ── Meta: eventos do chat (PageView, Lead, Contact) pela API de Conversões ──
+      if (p === '/meta') {
+        if (!limit(req, 'mt', 40)) return json({ error: 'slow down' }, 429);
+        if (!['PageView', 'Lead', 'Contact'].includes(body.event)) return json({ error: 'evento' }, 400);
+        return json(await sendMeta(env, req, body, 'website'));
+      }
       if (p === '/notify') {
         if (!limit(req, 'nt', 20)) return json({ error: 'slow down' }, 429);
         const badge = await bumpBadge(env);
@@ -94,6 +101,11 @@ export default {
       if (p === '/badge') {
         await env.SUBS.put('badge', String(Math.max(0, parseInt(body.count) || 0)));
         return json({ ok: true });
+      }
+      // ── Meta: cliente fechado (Purchase), mandado pelo app do músico ──
+      if (p === '/meta/close') {
+        if (who.role !== 'admin') return json({ error: 'só administradores' }, 403);
+        return json(await sendMeta(env, req, { ...body, event: 'Purchase' }, 'chat'));
       }
       if (p === '/cal/link') {
         let key = await env.SUBS.get('cal:key');
@@ -215,6 +227,39 @@ async function requireAdmin(req, env) {
   const doc = await t.json().catch(() => ({}));
   if (!t.ok || doc.fields?.active?.booleanValue !== true) fail('não autorizado');
   return { email, role: doc.fields?.role?.stringValue === 'admin' ? 'admin' : 'viewer' };
+}
+
+/* ───────────── Meta: API de Conversões ───────────── */
+async function sha256hex(s) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function sendMeta(env, req, b, source) {
+  if (!env.META_TOKEN) return { ok: false, reason: 'META_TOKEN não configurado' };
+  const pixel = String(b.pixel || env.META_PIXEL || '').replace(/\D/g, '');
+  if (!/^\d{10,20}$/.test(pixel)) return { ok: false, reason: 'pixel' };
+  const s = (v, n = 300) => String(v ?? '').slice(0, n);
+  const user = {};
+  if (source === 'website') {
+    user.client_ip_address = req.headers.get('CF-Connecting-IP') || undefined;
+    user.client_user_agent = s(req.headers.get('user-agent'), 400) || undefined;
+  }
+  if (b.fbp) user.fbp = s(b.fbp, 120);
+  if (b.fbc) user.fbc = s(b.fbc, 400);
+  const ph = String(b.ph || '').replace(/\D/g, '');
+  if (ph.length >= 10 && ph.length <= 15) user.ph = [await sha256hex(ph)];
+  if (b.xid) user.external_id = [await sha256hex(s(b.xid, 80))];
+  const ev = { event_name: b.event, event_time: Math.floor(Date.now() / 1000), action_source: source, user_data: user };
+  if (b.eventId) ev.event_id = s(b.eventId, 80);
+  if (source === 'website' && /^https:\/\//.test(b.url || '')) ev.event_source_url = s(b.url, 500);
+  if (b.event === 'Purchase') ev.custom_data = { currency: s(b.currency || 'USD', 3), value: Math.max(0, +b.value || 0) };
+  const payload = { data: [ev] };
+  if (env.META_TEST_CODE) payload.test_event_code = env.META_TEST_CODE;
+  const r = await fetch(`https://graph.facebook.com/v21.0/${pixel}/events?access_token=${encodeURIComponent(env.META_TOKEN)}`, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload)
+  });
+  const out = await r.json().catch(() => ({}));
+  return r.ok ? { ok: true, received: out.events_received } : { ok: false, reason: out.error?.message || r.status };
 }
 
 /* ───────────── agendas do Google conectadas ───────────── */

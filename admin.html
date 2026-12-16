@@ -983,8 +983,22 @@ function leadStage(g) {
   if (ev.length || (g.members || [g]).some(x => x.replied || x.lastFrom === 'admin')) return 'negociando';
   return 'novo';
 }
+/* Meta: quando o cliente vira "Fechado", avisa o Meta (uma vez por cliente) para os anúncios aprenderem */
+async function metaClose(g, value) {
+  if (!CONFIG.metaPixel || !CONFIG.workerUrl || D.DEMO || !g) return;
+  const ms = (g.members || [g]).filter(x => !x.manual);
+  if (!ms.length || ms.some(x => x.metaClosed)) return;
+  const first = ms.slice().sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))[0];
+  const withIds = ms.find(x => x.fbp || x.fbc) || {};
+  try {
+    await D.workerAdmin('/meta/close', { pixel: CONFIG.metaPixel, eventId: 'purchase_' + first.id, xid: first.id, ph: g.phoneKey || D.phoneKey(g.phone) || '',
+      fbp: withIds.fbp || '', fbc: withIds.fbc || '', value: +value || 0, currency: CONFIG.currency || 'USD' });
+    await D.saveConversation(first.id, { metaClosed: Date.now() });
+  } catch (e) { console.warn('meta', e); }
+}
 function saveLead(g, fields) {
   const t = Date.now();
+  if (fields.stage === 'fechado' && leadStage(g) !== 'fechado') metaClose(g, leadEvents(g).map(e => e.fee).find(v => +v > 0));
   if ('stage' in fields) fields.stageAt = t;
   if ('note' in fields || 'follow' in fields) fields.leadAt = t;
   return D.saveConversation(g.id, fields);
@@ -999,8 +1013,8 @@ async function loadVisitsCached(force) {
   finally { visitsLoading = false; }
   if (tab === 'ajustes') renderAjustes();
 }
-const CAP_ROWS = [['instagram', 'Instagram'], ['facebook', 'Facebook'], ['linktree', 'Linktree'], ['site', 'Site'], ['outros', 'Outros']];
-const capKey = src => ['instagram', 'facebook', 'linktree', 'site'].includes(src) ? src : 'outros';
+const CAP_ROWS = [['anuncio', 'Anúncio Meta'], ['instagram', 'Instagram'], ['facebook', 'Facebook'], ['linktree', 'Linktree'], ['site', 'Site'], ['outros', 'Outros']];
+const capKey = src => ['anuncio', 'instagram', 'facebook', 'linktree', 'site'].includes(src) ? src : 'outros';
 function captacaoCard() {
   if (!visits) { loadVisitsCached(); return `<div class="card set"><h3>Captação</h3><p>Carregando…</p></div>`; }
   loadVisitsCached();
@@ -1450,6 +1464,7 @@ function openEventForm(ev) {
     delete data.depositPaid; delete data.pamount; delete data.pdate;
     if (!data.title) data.title = data.type + (data.client ? ' — ' + data.client : '');
     await D.saveEvent(data);
+    if ((data.status === 'confirmado' || data.status === 'concluido') && data.conversationId) metaClose(groupOf(data.conversationId), data.fee);
     closeSheet(); toast('Evento salvo');
     calCursor = firstOfMonth(parseYmd(data.date));
     if (tab !== 'agenda' && !openCid) setTab('agenda'); else if (tab === 'agenda') renderAgenda();

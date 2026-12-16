@@ -300,6 +300,22 @@ function demoTranslate(text, target, hint) {
   return new Promise(r => setTimeout(() => r({ lang: hint || 'en', translation: text, demo: true }), 500));
 }
 
+/* ───────────── Meta (anúncios) ───────────── */
+const cookie = n => (document.cookie.match('(?:^|; )' + n + '=([^;]*)') || [])[1] || '';
+// identificadores do Meta deste navegador (para o anúncio reconhecer a pessoa)
+export function metaIds() {
+  let fbc = cookie('_fbc');
+  const clid = new URLSearchParams(location.search).get('fbclid');
+  if (!fbc && clid) fbc = `fb.1.${Date.now()}.${clid}`;
+  return { fbp: cookie('_fbp'), fbc };
+}
+export function metaEvent(event, { eventId, ph, xid } = {}) {
+  if (!CONFIG.metaPixel || !CONFIG.workerUrl || DEMO) return;
+  try {
+    fetch(CONFIG.workerUrl + '/meta', { method: 'POST', headers: { 'content-type': 'application/json' }, keepalive: true,
+      body: JSON.stringify({ event, eventId, ph, xid, pixel: CONFIG.metaPixel, url: location.href, ...metaIds() }) }).catch(() => {});
+  } catch {}
+}
 export function notifyAdmin(payload) {
   if (!CONFIG.workerUrl) return;
   fetch(CONFIG.workerUrl + '/notify', {

@@ -27,6 +27,9 @@ export const CONFIG = {
   // Foto do músico na seção "Sobre" do site (ex.: 'img/retrato.jpg')
   portraitPhoto: '',
 
+  // Pixel do Meta (anúncios). O token da API de Conversões fica só no Cloudflare (secret META_TOKEN).
+  metaPixel: '1983392706404253',
+
   // Moeda da agenda
   currency: 'USD',
 

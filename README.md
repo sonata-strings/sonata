@@ -90,6 +90,13 @@ Quem recebe e-mail:
 ## 4e. Puxar para atualizar
 - No app, com a tela no topo, puxe para baixo e solte: aparece um círculo dourado girando e o app recarrega já com a versão mais nova, na mesma aba. Não funciona com uma conversa ou uma janela aberta.
 
+## 4f. Meta (anúncios): Pixel + API de Conversões
+- `metaPixel` no `config.js` liga o Pixel no chat. Eventos: **PageView** (abriu), **Lead** (primeira mensagem), **Contact** (deixou o telefone). Cada um vai pelo navegador e pelo Worker (`/meta`) com o mesmo `event_id`, sem contar em dobro.
+- Quando o cliente vira **Fechado** (pela aba Clientes ou por evento confirmado ligado à conversa), o app manda **Purchase** pelo Worker (`/meta/close`), uma vez por cliente, com o valor do evento se houver.
+- O token da API de Conversões fica **só** no Cloudflare, como secret `META_TOKEN` (Worker ▸ Settings ▸ Variables and Secrets). Opcional: `META_TEST_CODE` para a tela de teste do Gerenciador de Eventos.
+- Telefone e id do cliente vão criptografados (SHA-256). O chat mostra um aviso curto sobre cookies e medição do Meta.
+- Links de anúncio com UTM (`utm_campaign`…) aparecem na Captação como **Anúncio Meta**.
+
 ## 5. Equipe e perfis
 - **Dono** (o músico, o e-mail do `adminEmail`): vê e edita tudo e nunca pode ser removido.
 - **Administrador**: vê e edita tudo, inclusive valores e equipe.
