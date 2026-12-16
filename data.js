@@ -132,8 +132,15 @@ export async function loadVisits(fromDay) {
   if (DEMO) {
     let l = []; try { l = JSON.parse(localStorage.getItem('sonata_demo_visits') || '[]'); } catch {}
     // alguns acessos de exemplo para a prévia
-    const ex = [], srcs = ['instagram', 'instagram', 'instagram', 'linktree', 'site', 'direto', 'facebook'];
-    for (let i = 0; i < 40; i++) { const d = new Date(); d.setDate(d.getDate() - (i % 35)); const day = d.toISOString().slice(0, 10); ex.push({ page: i % 3 ? 'chat' : 'site', src: srcs[i % srcs.length], day }); }
+    const ex = [], srcs = ['anuncio', 'anuncio', 'anuncio', 'facebook', 'instagram', 'direto', 'linktree'], ln = ['en', 'en', 'es', 'en', 'es', 'pt'];
+    const ads = [['Casamento Orlando', 'video 1'], ['Casamento Orlando', 'carrossel'], ['Casamento Orlando', 'video 2']];
+    for (let i = 0; i < 90; i++) {
+      const d = new Date(); d.setDate(d.getDate() - (i % 9)); d.setHours([20, 21, 13, 19, 22, 10, 21][i % 7], (i * 7) % 60);
+      const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const src = srcs[i % srcs.length], vid = 'd' + i, base = { page: 'chat', src, day, lang: ln[i % ln.length], vid, at: d.getTime(), ...(src === 'anuncio' ? { cmp: ads[i % 3][0], ad: ads[i % 3][1] } : {}) };
+      ex.push({ ...base, stage: i % 11 === 0 ? 'bot' : 'open' });
+      if (i % 11 && i % 3) ex.push({ ...base, stage: 'human' });
+    }
     return [...ex, ...l].filter(v => v.day >= fromDay);
   }
   const { fs, db } = await loadFb();

@@ -30,6 +30,9 @@ export const CONFIG = {
   // Pixel do Meta (anúncios). O token da API de Conversões fica só no Cloudflare (secret META_TOKEN).
   metaPixel: '1983392706404253',
 
+  // Microsoft Clarity (gravações de sessão e mapa de toques no chat). clarity.microsoft.com ▸ projeto ▸ Settings ▸ Overview ▸ Project ID
+  clarityId: 'zu4tjkq58c',
+
   // Moeda da agenda
   currency: 'USD',
 

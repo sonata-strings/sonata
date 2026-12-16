@@ -72,12 +72,19 @@ Quem recebe e-mail:
 - O **＋** adiciona cliente que chegou por telefone ou indicação. Se ele depois escrever no chat com o mesmo celular, junta tudo.
 - O número vermelho na aba mostra quem está em primeiro contato ou com retorno vencido.
 
-## 4c-2. Captação (contador)
-- Em **Ajustes ▸ Captação**: total de acessos ao chat, conversas e fechados por origem (Instagram, Facebook, Linktree, Site, Outros), desde que o contador começou, e o número de visitas ao site.
-- O site e o chat gravam registros mínimos na coleção `visits` (página, origem, dia, idioma, etapa), sem dado pessoal. Código em `track.js`.
-- **Filtro de robôs:** cada abertura grava `open` (ou `bot`, se tiver sinais de ferramenta automática). Quando a pessoa toca, rola, digita ou fica 4 s na página, grava `human`. Só `human` entra em "Acessos"; robôs e quem fechou sem mexer aparecem na linha "Verificações / robôs", fora do total. Os registros antigos, sem etapa, ficam em "Antes do filtro".
-- A origem é descoberta sozinha, sem mudar links publicados: navegador do Instagram/Facebook, vindo do Linktree, botões do site (`src=site`) ou direto. Um link com `?src=nome` força a origem.
+## 4c-2. Captação (aba)
+- Aba **Captação**, entre Agenda e Ajustes. Períodos: Hoje, 7 dias, 30 dias, Tudo.
+- **Funil:** abriram o chat → interagiram → mandaram mensagem → deixaram telefone → fecharam. Também mostra quantos saíram em menos de 4 s e quantos robôs foram filtrados.
+- **Conversão** (interagiu → mensagem), **horário de pico**, tabela **por origem** (Anúncio Meta, Instagram, Facebook, Linktree, Site, Outros), **por anúncio** (nome da campanha e do anúncio vindos da UTM), gráfico **por dia** (ou por horário, em Hoje) e **idioma do celular**.
+- O site e o chat gravam registros mínimos na coleção `visits` (página, origem, dia, idioma, etapa e, em anúncios, `cmp`/`ad` = utm_campaign/utm_content), sem dado pessoal. Código em `track.js`. A conversa também guarda `cmp`/`ad`.
+- **Filtro de robôs:** cada abertura grava `open` (ou `bot`). Quando a pessoa toca, rola, digita ou fica 4 s na página, grava `human`. "Interagiram" = `human`; registros antigos, sem etapa, contam como interagiram.
+- A origem é descoberta sozinha: UTM de anúncio, navegador do Instagram/Facebook, Linktree, site (`src=site`) ou direto. `?src=nome` força a origem.
 - As regras do Firestore deixam qualquer um só **criar** esse registro (campos limitados) e só a equipe ler.
+- Modelo de UTM para os anúncios (campo Parâmetros de URL do Meta): `utm_source=meta&utm_medium=paid&utm_campaign={{campaign.name}}&utm_term={{adset.name}}&utm_content={{ad.name}}`
+
+## 4c-3. Microsoft Clarity (gravações)
+- `clarityId` no `config.js` liga o Clarity no chat (projeto "Sonata Chat"). Ele grava sessões e mapas de toque; o botão **Ver gravações no Clarity** fica no fim da aba Captação.
+- As mensagens e a caixa de texto têm `data-clarity-mask`, então o conteúdo das conversas nunca aparece nas gravações. Cada sessão leva as etiquetas `origem`, `campanha` e `anuncio` para filtrar no Clarity.
 
 ## 4d. Google Agenda e iPhone
 - Em *Ajustes ▸ Google Agenda e iPhone*, o músico toca em **＋ Google** (ou **＋ iPhone**) e confirma. A agenda do app aparece lá e se atualiza sozinha.

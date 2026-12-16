@@ -1,6 +1,7 @@
 // ─────────────────────────────────────────────────────────────
 //  Contador de acessos (site e chat).
-//  Grava no Firebase só: página, origem, dia e idioma. Nada que
+//  Grava no Firebase só: página, origem, dia, idioma e, nos anúncios,
+//  o nome da campanha/anúncio. Nada que
 //  identifique a pessoa. Conta uma vez por navegador por dia.
 // ─────────────────────────────────────────────────────────────
 import { CONFIG } from './config.js';
@@ -56,12 +57,12 @@ function send(rec) {
 // A pessoa conta uma vez por dia; robôs e quem fecha na hora ficam à parte.
 export function logVisit(page) {
   const src = detectSource(), day = today();
-  try { if (page === 'chat') sessionStorage.setItem('ss_src', src); } catch {}
+  try { if (page === 'chat') { sessionStorage.setItem('ss_src', src); const c = campaign(); if (c.cmp || c.ad) sessionStorage.setItem('ss_cmp', JSON.stringify(c)); } } catch {}
   const key = `ss_human_${page}_${day}`;
   try { if (localStorage.getItem(key)) return; } catch {}
   const lang = (navigator.language || '').slice(0, 2).toLowerCase();
   const vid = Math.random().toString(36).slice(2, 12);
-  const base = { page, src, day, lang, vid };
+  const base = { page, src, day, lang, vid, ...campaign() };
   if (isBot()) { send({ ...base, at: Date.now(), stage: 'bot' }); return; }
   send({ ...base, at: Date.now(), stage: 'open' });
   let done = false, shown = 0, last = document.visibilityState === 'visible' ? Date.now() : 0;
@@ -80,5 +81,15 @@ export function logVisit(page) {
     if (shown >= 4000) human();
   }, 500);
 }
+
+// Nome da campanha e do anúncio que vêm na UTM dos anúncios (utm_campaign / utm_content)
+export function campaign() {
+  const sp = new URLSearchParams(location.search), o = {};
+  const clean = v => (v || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 80);
+  const c = clean(sp.get('utm_campaign')), a = clean(sp.get('utm_content'));
+  if (c) o.cmp = c; if (a) o.ad = a;
+  return o;
+}
+export function sessionCampaign() { try { return JSON.parse(sessionStorage.getItem('ss_cmp') || 'null') || campaign(); } catch { return campaign(); } }
 
 export function sessionSource() { try { return sessionStorage.getItem('ss_src') || detectSource(); } catch { return detectSource(); } }
