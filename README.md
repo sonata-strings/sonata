@@ -86,6 +86,14 @@ Quem recebe e-mail:
 - `clarityId` no `config.js` liga o Clarity no chat (projeto "Sonata Chat"). Ele grava sessões e mapas de toque; o botão **Ver gravações no Clarity** fica no fim da aba Captação.
 - As mensagens e a caixa de texto têm `data-clarity-mask`, então o conteúdo das conversas nunca aparece nas gravações. Cada sessão leva as etiquetas `origem`, `campanha` e `anuncio` para filtrar no Clarity.
 
+## 4c-4. Mensagem de voz e idiomas do chat
+- No chat, com a caixa de texto vazia, aparece o **microfone**. O cliente toca, fala até **3 minutos** e envia (ou toca na lixeira para cancelar). Ao chegar em 3:00, o áudio é enviado sozinho.
+- O áudio fica no Firestore em pedaços de até 700 KB (`conversations/{id}/audio/{mensagem}_{n}`), sem precisar do Storage pago. Gravado em ~32 kbps (3 min ≈ 0,8 MB).
+- O chat converte o áudio para WAV 16 kHz e manda ao Worker (`/transcribe`, Whisper do Workers AI). O texto é traduzido para português como as mensagens escritas. No app, o Sales vê o player, a transcrição em português e pode tocar em "ver original".
+- O primeiro áudio conta como **Lead** no Meta, igual à primeira mensagem.
+- Só o cliente manda áudio; as respostas do app continuam em texto, traduzidas.
+- **Idiomas do chat (11):** inglês, espanhol, português, chinês, vietnamita, coreano, russo, crioulo haitiano, francês, italiano e alemão. O botão com o globo, no topo do chat, deixa o cliente escolher; a escolha fica salva no aparelho e as respostas passam a chegar nesse idioma.
+
 ## 4d. Google Agenda e iPhone
 - Em *Ajustes ▸ Google Agenda e iPhone*, o músico toca em **＋ Google** (ou **＋ iPhone**) e confirma. A agenda do app aparece lá e se atualiza sozinha.
 - O app manda os eventos para o Worker (rota `/cal/sync`), que publica um link secreto `.ics` (`/cal/<chave>.ics`). Valores não vão para lá.

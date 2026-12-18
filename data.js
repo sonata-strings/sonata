@@ -155,8 +155,10 @@ export async function saveConversation(cid, fields) {
 export async function deleteConversation(cid) {
   if (DEMO) { const s = load(); delete s.c[cid]; delete s.m[cid]; return save(s); }
   const { fs, db } = await loadFb();
-  const qs = await fs.getDocs(fs.collection(db, 'conversations', cid, 'messages'));
-  await Promise.all(qs.docs.map(d => fs.deleteDoc(d.ref)));
+  for (const sub of ['messages', 'audio']) {
+    const qs = await fs.getDocs(fs.collection(db, 'conversations', cid, sub)).catch(() => null);
+    if (qs) await Promise.all(qs.docs.map(d => fs.deleteDoc(d.ref)));
+  }
   return fs.deleteDoc(fs.doc(db, 'conversations', cid));
 }
 export async function addMessage(cid, msg) {
@@ -164,6 +166,66 @@ export async function addMessage(cid, msg) {
   const { fs, db } = await loadFb();
   return (await fs.addDoc(fs.collection(db, 'conversations', cid, 'messages'), msg)).id;
 }
+/* ───────────── mensagens de voz ─────────────
+   O áudio fica no próprio Firestore, em pedaços de até 700 KB
+   (conversations/{cid}/audio/{mid}_{n}), para caber no plano grátis. */
+const PART = 700000;
+export const audioParts = size => Math.max(1, Math.ceil(size / PART));
+export async function saveAudio(cid, mid, blob) {
+  const u8 = new Uint8Array(await blob.arrayBuffer());
+  const n = audioParts(u8.length);
+  if (DEMO) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); try { localStorage.setItem('sonata_demo_audio_' + mid, btoa(s)); } catch {} return n; }
+  const { fs, db } = await loadFb();
+  for (let i = 0; i < n; i++) await fs.setDoc(fs.doc(db, 'conversations', cid, 'audio', `${mid}_${i}`), { mid, i, data: fs.Bytes.fromUint8Array(u8.subarray(i * PART, (i + 1) * PART)) });
+  return n;
+}
+const audioCache = new Map();
+export async function loadAudio(cid, mid, parts, mime) {
+  if (audioCache.has(mid)) return audioCache.get(mid);
+  let blob;
+  if (DEMO) {
+    const b = localStorage.getItem('sonata_demo_audio_' + mid); if (!b) throw new Error('sem áudio');
+    const bin = atob(b), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    blob = new Blob([u8], { type: mime || 'audio/webm' });
+  } else {
+    const { fs, db } = await loadFb();
+    const docs = await Promise.all(Array.from({ length: parts || 1 }, (_, i) => fs.getDoc(fs.doc(db, 'conversations', cid, 'audio', `${mid}_${i}`))));
+    if (docs.some(d => !d.exists())) throw new Error('áudio incompleto');
+    blob = new Blob(docs.map(d => d.data().data.toUint8Array()), { type: mime || 'audio/webm' });
+  }
+  const url = URL.createObjectURL(blob); audioCache.set(mid, url); return url;
+}
+export function cacheAudio(mid, url) { audioCache.set(mid, url); }
+
+// Converte para WAV 16 kHz mono (formato que a transcrição sempre entende, de iPhone ou Android)
+export async function wav16k(blob) {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ab = await blob.arrayBuffer();
+  const ctx = new AC();
+  const decoded = await new Promise((res, rej) => { const r = ctx.decodeAudioData(ab, res, rej); if (r && r.then) r.then(res, rej); });
+  try { ctx.close(); } catch {}
+  const rate = 16000, len = Math.ceil(decoded.duration * rate);
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const off = new OAC(1, len, rate);
+  const s = off.createBufferSource(); s.buffer = decoded; s.connect(off.destination); s.start();
+  const out = await new Promise((res, rej) => { off.oncomplete = e => res(e.renderedBuffer); const r = off.startRendering(); if (r && r.then) r.then(res, rej); });
+  const pcm = out.getChannelData(0), n = pcm.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const w = (o, str) => { for (let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) { const x = Math.max(-1, Math.min(1, pcm[i])); v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
+  return new Blob([buf], { type: 'audio/wav' });
+}
+export async function transcribe(blob, hint) {
+  if (!CONFIG.workerUrl || DEMO) return new Promise(r => setTimeout(() => r({ text: '(transcrição de exemplo do áudio)', lang: hint || 'en', demo: true }), 800));
+  try {
+    const wav = await wav16k(blob);
+    const r = await fetch(CONFIG.workerUrl + '/transcribe?lang=' + encodeURIComponent(hint || ''), { method: 'POST', headers: { 'content-type': 'audio/wav' }, body: wav });
+    if (!r.ok) throw new Error(r.status);
+    return await r.json();
+  } catch (e) { console.warn('transcrição falhou', e); return { text: '', lang: hint || '', failed: true }; }
+}
+
 export async function updateMessage(cid, mid, fields) {
   if (DEMO) { const s = load(); const m = (s.m[cid] || []).find(x => x.id === mid); if (m) Object.assign(m, fields); return save(s); }
   const { fs, db } = await loadFb();

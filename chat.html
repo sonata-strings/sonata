@@ -23,6 +23,9 @@
   .who h1 { font-family: var(--font-display); font-weight: 600; font-size: 29px; line-height: 1.05; margin: 0 0 4px; letter-spacing: -.01em; }
   .who p { margin: 0; font-size: 13px; color: rgba(244, 234, 216, .7); display: flex; align-items: center; gap: 6px; }
   .dot { width: 7px; height: 7px; border-radius: 50%; background: #7fc48e; box-shadow: 0 0 0 3px rgba(127, 196, 142, .18); }
+  .lpick { position: relative; display: flex; align-items: center; gap: 5px; height: 36px; padding: 0 11px; border-radius: 999px; border: 1px solid rgba(214, 170, 92, .4); color: var(--gold); font-size: 12.5px; font-weight: 600; letter-spacing: .4px; flex: none; }
+  .lpick svg { width: 15px; height: 15px; }
+  .lpick select { position: absolute; inset: 0; opacity: 0; width: 100%; font-size: 16px; cursor: pointer; }
   .wa { display: none; width: 40px; height: 40px; border-radius: 50%; align-items: center; justify-content: center; color: var(--gold); border: 1px solid rgba(214, 170, 92, .4); }
   .wa svg { width: 20px; height: 20px; }
 
@@ -78,6 +81,22 @@
   .send svg { width: 18px; height: 18px; }
   .note { text-align: center; font-size: 11.5px; color: var(--muted); margin: 7px 0 0; display: flex; align-items: center; justify-content: center; gap: 5px; }
   .note svg { width: 13px; height: 13px; }
+  .mic { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--varnish); color: var(--brand-ink); display: none; align-items: center; justify-content: center; flex: none; }
+  .mic svg { width: 19px; height: 19px; }
+  .composer.can-mic.empty .mic { display: flex; } .composer.can-mic.empty .send { display: none; }
+  .recbar { display: none; flex: 1; align-items: center; gap: 10px; min-height: 40px; }
+  .composer.recording .recbar { display: flex; } .composer.recording textarea, .composer.recording .mic { display: none !important; }
+  .composer.recording .send { display: flex !important; }
+  .recbar .rdot { width: 10px; height: 10px; border-radius: 50%; background: #e0574f; animation: blink 1s infinite; flex: none; }
+  .recbar .rtime { font-variant-numeric: tabular-nums; font-size: 15px; }
+  .recbar .rmax { color: var(--muted); font-size: 13px; }
+  .recbar .rcancel { margin-left: auto; border: 0; background: none; color: var(--muted); padding: 6px; display: flex; }
+  .recbar .rcancel svg { width: 20px; height: 20px; }
+  @keyframes blink { 50% { opacity: .25; } }
+  .bubble.audio { padding: 8px 10px 6px; }
+  .bubble.audio audio { display: block; width: 230px; max-width: 100%; height: 40px; }
+  .vlabel { display: flex; align-items: center; gap: 5px; font-size: 12px; opacity: .75; margin: 0 2px 4px; }
+  .vlabel svg { width: 13px; height: 13px; }
   .toast { position: fixed; left: 50%; bottom: 110px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; }
   .toast.show { opacity: 1; }
   .demo { background: var(--accent); color: #120d08; text-align: center; font-size: 12px; padding: 4px; }
@@ -92,6 +111,7 @@
       <h1 id="artist"></h1>
       <p><span class="dot"></span><span id="status"></span></p>
     </div>
+    <label class="lpick" aria-label="Language"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span id="lcode"></span><select id="lsel"></select></label>
     <a class="wa" id="wa" target="_blank" rel="noopener" aria-label="WhatsApp">
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.4-.3Z"/></svg>
     </a>
@@ -100,8 +120,11 @@
   <div id="msgs" aria-live="polite" data-clarity-mask="true"></div>
 
   <footer>
-    <form class="composer" id="form">
+    <form class="composer empty" id="form">
       <textarea id="input" rows="1" autocomplete="off" data-clarity-mask="true"></textarea>
+      <div class="recbar" aria-live="polite"><span class="rdot"></span><span class="rtime" id="rtime">0:00</span><span class="rmax">/ 3:00</span>
+        <button type="button" class="rcancel" id="rcancel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div>
+      <button class="mic" id="mic" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
       <button class="send" id="send" type="submit" disabled aria-label="Send">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </button>
@@ -125,6 +148,7 @@ const T = {
         auto: 'Messages are translated automatically', needName: 'Please tell us your name first 🙂', err: 'Could not send. Please try again.', email: "Email (optional)", resumeAsk: "Already talked to us?", resumeLink: "Continue conversation", resumeTitle: "Continue your conversation", resumeHint: "Enter the same mobile number you used before. Your new messages go to the same conversation. For your privacy, earlier messages are not shown here.", newConv: "Start a new conversation", needPhone: "Please enter your mobile number with area code 🙂", resumed: `Conversation continued. For your privacy, earlier messages stay saved with ${A}.`,
         keepTitle: "Don't miss the reply: leave your phone number.", keepText: "That way you can continue the conversation later, from any device.", keepSave: "Save", keepLater: "Not now", keepOk: "Phone saved. You can come back to this conversation anytime.",
         privacy: "We use cookies and measurement tools from Meta and Microsoft Clarity to improve our ads and this page.",
+        mic: 'Record a voice message', micErr: "Couldn't use the microphone. Check the permission and try again.", recCancel: 'Cancel', voice: 'Voice message',
         today: 'Today', yesterday: 'Yesterday',
         chips: [['💍 Wedding', "Hi! I'd like a quote for a wedding."], ['🥂 Corporate event', "Hi! I'd like a quote for a corporate event."], ['🎂 Birthday', "Hi! I'd like a quote for a birthday party."], ['🎻 Other', "Hi! I'd like some information about your services."]] },
   pt: { status: 'Normalmente responde em poucos minutos', welcome: `Oi! 👋 Obrigado por falar com o ${A}. Me conta um pouco sobre o seu evento: data, local e o que vai ser comemorado, que eu te respondo por aqui.`,
@@ -132,6 +156,7 @@ const T = {
         auto: 'As mensagens são traduzidas automaticamente', needName: 'Antes, diga seu nome 🙂', err: 'Não foi possível enviar. Tente de novo.', email: "E-mail (opcional)", resumeAsk: "Já conversou com a gente?", resumeLink: "Continuar conversa", resumeTitle: "Continuar sua conversa", resumeHint: "Digite o mesmo celular que você usou antes. Suas novas mensagens vão para a mesma conversa. Por privacidade, as mensagens anteriores não aparecem aqui.", newConv: "Começar uma conversa nova", needPhone: "Digite seu celular com DDD 🙂", resumed: `Conversa retomada. Por privacidade, as mensagens anteriores ficam guardadas com o ${A}.`,
         keepTitle: "Para não perder a resposta, deixe seu telefone.", keepText: "Assim você continua a conversa depois, de qualquer aparelho.", keepSave: "Salvar", keepLater: "Agora não", keepOk: "Telefone salvo. Você pode voltar à conversa quando quiser.",
         privacy: "Usamos cookies e ferramentas de medição do Meta e do Microsoft Clarity para melhorar nossos anúncios e esta página.",
+        mic: 'Gravar mensagem de voz', micErr: 'Não foi possível usar o microfone. Verifique a permissão e tente de novo.', recCancel: 'Cancelar', voice: 'Mensagem de voz',
         today: 'Hoje', yesterday: 'Ontem',
         chips: [['💍 Casamento', 'Oi! Gostaria de um orçamento para um casamento.'], ['🥂 Evento corporativo', 'Oi! Gostaria de um orçamento para um evento corporativo.'], ['🎂 Aniversário', 'Oi! Gostaria de um orçamento para um aniversário.'], ['🎻 Outro', 'Oi! Gostaria de informações sobre os serviços.']] },
   es: { status: 'Suele responder en pocos minutos', welcome: `¡Hola! 👋 Gracias por escribir a ${A}. Cuéntame un poco sobre tu evento: la fecha, el lugar y qué se celebra, y te respondo por aquí.`,
@@ -139,6 +164,7 @@ const T = {
         auto: 'Los mensajes se traducen automáticamente', needName: 'Primero dinos tu nombre 🙂', err: 'No se pudo enviar. Inténtalo de nuevo.', email: "Email (opcional)", resumeAsk: "¿Ya hablaste con nosotros?", resumeLink: "Continuar conversación", resumeTitle: "Continúa tu conversación", resumeHint: "Escribe el mismo celular que usaste antes. Tus nuevos mensajes van a la misma conversación. Por privacidad, los mensajes anteriores no se muestran aquí.", newConv: "Empezar una conversación nueva", needPhone: "Escribe tu celular con código de área 🙂", resumed: `Conversación retomada. Por privacidad, los mensajes anteriores quedan guardados con ${A}.`,
         keepTitle: "Para no perder la respuesta, deja tu teléfono.", keepText: "Así puedes continuar la conversación después, desde cualquier dispositivo.", keepSave: "Guardar", keepLater: "Ahora no", keepOk: "Teléfono guardado. Puedes volver a la conversación cuando quieras.",
         privacy: "Usamos cookies y herramientas de medición de Meta y Microsoft Clarity para mejorar nuestros anuncios y esta página.",
+        mic: 'Grabar mensaje de voz', micErr: 'No se pudo usar el micrófono. Revisa el permiso e inténtalo de nuevo.', recCancel: 'Cancelar', voice: 'Mensaje de voz',
         today: 'Hoy', yesterday: 'Ayer',
         chips: [['💍 Boda', '¡Hola! Quisiera una cotización para una boda.'], ['🥂 Evento corporativo', '¡Hola! Quisiera una cotización para un evento corporativo.'], ['🎂 Cumpleaños', '¡Hola! Quisiera una cotización para un cumpleaños.'], ['🎻 Otro', '¡Hola! Quisiera información sobre sus servicios.']] },
   fr: { status: 'Répond généralement en quelques minutes', welcome: `Bonjour ! 👋 Merci de contacter ${A}. Parlez-moi de votre événement : la date, le lieu et ce que vous célébrez, je vous réponds ici.`,
@@ -146,6 +172,7 @@ const T = {
         auto: 'Les messages sont traduits automatiquement', needName: 'Dites-nous d’abord votre nom 🙂', err: 'Envoi impossible. Réessayez.', email: "E-mail (facultatif)", resumeAsk: "Vous nous avez déjà écrit ?", resumeLink: "Reprendre la conversation", resumeTitle: "Reprendre votre conversation", resumeHint: "Saisissez le même numéro de mobile qu’avant. Vos nouveaux messages rejoignent la même conversation. Par confidentialité, les anciens messages ne sont pas affichés ici.", newConv: "Commencer une nouvelle conversation", needPhone: "Indiquez votre numéro de mobile avec l’indicatif 🙂", resumed: `Conversation reprise. Par confidentialité, les anciens messages restent enregistrés chez ${A}.`,
         keepTitle: "Pour ne pas manquer la réponse, laissez votre numéro de téléphone.", keepText: "Vous pourrez ainsi reprendre la conversation plus tard, depuis n’importe quel appareil.", keepSave: "Enregistrer", keepLater: "Pas maintenant", keepOk: "Numéro enregistré. Vous pouvez revenir à la conversation quand vous voulez.",
         privacy: "Nous utilisons des cookies et les outils de mesure de Meta et de Microsoft Clarity pour améliorer nos publicités et cette page.",
+        mic: 'Enregistrer un message vocal', micErr: 'Impossible d’utiliser le micro. Vérifiez l’autorisation et réessayez.', recCancel: 'Annuler', voice: 'Message vocal',
         today: 'Aujourd’hui', yesterday: 'Hier',
         chips: [['💍 Mariage', 'Bonjour ! Je souhaiterais un devis pour un mariage.'], ['🥂 Événement d’entreprise', 'Bonjour ! Je souhaiterais un devis pour un événement d’entreprise.'], ['🎂 Anniversaire', 'Bonjour ! Je souhaiterais un devis pour un anniversaire.'], ['🎻 Autre', 'Bonjour ! Je souhaiterais des informations sur vos services.']] },
   it: { status: 'Di solito risponde in pochi minuti', welcome: `Ciao! 👋 Grazie per aver scritto a ${A}. Raccontami del tuo evento: la data, il luogo e cosa si festeggia, e ti rispondo qui.`,
@@ -153,6 +180,7 @@ const T = {
         auto: 'I messaggi vengono tradotti automaticamente', needName: 'Prima dicci il tuo nome 🙂', err: 'Invio non riuscito. Riprova.', email: "Email (facoltativa)", resumeAsk: "Ci hai già scritto?", resumeLink: "Continua la conversazione", resumeTitle: "Continua la tua conversazione", resumeHint: "Inserisci lo stesso cellulare usato prima. I nuovi messaggi vanno nella stessa conversazione. Per privacy, i messaggi precedenti non vengono mostrati qui.", newConv: "Inizia una nuova conversazione", needPhone: "Inserisci il tuo cellulare con prefisso 🙂", resumed: `Conversazione ripresa. Per privacy, i messaggi precedenti restano salvati presso ${A}.`,
         keepTitle: "Per non perdere la risposta, lascia il tuo numero di telefono.", keepText: "Così puoi continuare la conversazione più tardi, da qualsiasi dispositivo.", keepSave: "Salva", keepLater: "Non ora", keepOk: "Numero salvato. Puoi tornare alla conversazione quando vuoi.",
         privacy: "Usiamo cookie e strumenti di misurazione di Meta e Microsoft Clarity per migliorare i nostri annunci e questa pagina.",
+        mic: 'Registra un messaggio vocale', micErr: 'Impossibile usare il microfono. Controlla il permesso e riprova.', recCancel: 'Annulla', voice: 'Messaggio vocale',
         today: 'Oggi', yesterday: 'Ieri',
         chips: [['💍 Matrimonio', 'Ciao! Vorrei un preventivo per un matrimonio.'], ['🥂 Evento aziendale', 'Ciao! Vorrei un preventivo per un evento aziendale.'], ['🎂 Compleanno', 'Ciao! Vorrei un preventivo per un compleanno.'], ['🎻 Altro', 'Ciao! Vorrei informazioni sui vostri servizi.']] },
   de: { status: 'Antwortet meist innerhalb weniger Minuten', welcome: `Hallo! 👋 Danke, dass Sie ${A} kontaktieren. Erzählen Sie mir von Ihrer Veranstaltung: Datum, Ort und Anlass – ich antworte hier.`,
@@ -160,18 +188,78 @@ const T = {
         auto: 'Nachrichten werden automatisch übersetzt', needName: 'Bitte nennen Sie zuerst Ihren Namen 🙂', err: 'Senden fehlgeschlagen. Bitte erneut versuchen.', email: "E-Mail (optional)", resumeAsk: "Schon mit uns geschrieben?", resumeLink: "Gespräch fortsetzen", resumeTitle: "Gespräch fortsetzen", resumeHint: "Geben Sie dieselbe Handynummer wie zuvor ein. Neue Nachrichten landen im selben Gespräch. Aus Datenschutzgründen werden frühere Nachrichten hier nicht angezeigt.", newConv: "Neues Gespräch beginnen", needPhone: "Bitte geben Sie Ihre Handynummer mit Vorwahl ein 🙂", resumed: `Gespräch fortgesetzt. Aus Datenschutzgründen bleiben frühere Nachrichten bei ${A} gespeichert.`,
         keepTitle: "Damit Sie die Antwort nicht verpassen: hinterlassen Sie Ihre Telefonnummer.", keepText: "So können Sie das Gespräch später auf jedem Gerät fortsetzen.", keepSave: "Speichern", keepLater: "Jetzt nicht", keepOk: "Nummer gespeichert. Sie können jederzeit zum Gespräch zurückkehren.",
         privacy: "Wir verwenden Cookies und Messtools von Meta und Microsoft Clarity, um unsere Anzeigen und diese Seite zu verbessern.",
+        mic: 'Sprachnachricht aufnehmen', micErr: 'Das Mikrofon konnte nicht verwendet werden. Bitte Berechtigung prüfen und erneut versuchen.', recCancel: 'Abbrechen', voice: 'Sprachnachricht',
         today: 'Heute', yesterday: 'Gestern',
-        chips: [['💍 Hochzeit', 'Hallo! Ich hätte gern ein Angebot für eine Hochzeit.'], ['🥂 Firmenevent', 'Hallo! Ich hätte gern ein Angebot für ein Firmenevent.'], ['🎂 Geburtstag', 'Hallo! Ich hätte gern ein Angebot für einen Geburtstag.'], ['🎻 Sonstiges', 'Hallo! Ich hätte gern Informationen zu Ihren Leistungen.']] }
+        chips: [['💍 Hochzeit', 'Hallo! Ich hätte gern ein Angebot für eine Hochzeit.'], ['🥂 Firmenevent', 'Hallo! Ich hätte gern ein Angebot für ein Firmenevent.'], ['🎂 Geburtstag', 'Hallo! Ich hätte gern ein Angebot für einen Geburtstag.'], ['🎻 Sonstiges', 'Hallo! Ich hätte gern Informationen zu Ihren Leistungen.']] },
+  zh: { status: '通常几分钟内回复', welcome: `您好！👋 感谢联系 ${A}。请简单介绍一下您的活动：日期、地点以及庆祝的内容，我会在这里回复您。`,
+        name: '您的姓名', contact: "手机号码", hint: "您的手机号码相当于一个临时账户，方便您之后在任何设备上继续这段对话。我们不会发送短信。", msg: '输入消息…',
+        auto: '消息会自动翻译', needName: '请先告诉我们您的姓名 🙂', err: '发送失败，请重试。', email: "电子邮箱（可选）", resumeAsk: "之前联系过我们？", resumeLink: "继续对话", resumeTitle: "继续您的对话", resumeHint: "请输入您之前使用的同一个手机号码。新消息会进入同一个对话。为保护隐私，之前的消息不会在这里显示。", newConv: "开始新的对话", needPhone: "请输入带区号的手机号码 🙂", resumed: `对话已继续。为保护隐私，之前的消息保存在 ${A} 那里。`,
+        keepTitle: "为了不错过回复，请留下您的电话号码。", keepText: "这样您之后可以在任何设备上继续对话。", keepSave: "保存", keepLater: "以后再说", keepOk: "电话已保存。您可以随时回到这个对话。",
+        privacy: "我们使用 Cookie 以及 Meta 和 Microsoft Clarity 的统计工具来改进广告和本页面。",
+        mic: '录制语音消息', micErr: '无法使用麦克风。请检查权限后重试。', recCancel: '取消', voice: '语音消息',
+        today: '今天', yesterday: '昨天',
+        chips: [['💍 婚礼', '您好！我想咨询婚礼的报价。'], ['🥂 公司活动', '您好！我想咨询公司活动的报价。'], ['🎂 生日', '您好！我想咨询生日聚会的报价。'], ['🎻 其他', '您好！我想了解一下你们的服务。']] },
+  vi: { status: 'Thường trả lời trong vài phút', welcome: `Xin chào! 👋 Cảm ơn bạn đã liên hệ ${A}. Hãy kể cho tôi một chút về sự kiện của bạn: ngày, địa điểm và dịp gì, tôi sẽ trả lời ngay tại đây.`,
+        name: 'Tên của bạn', contact: "Số điện thoại di động", hint: "Số điện thoại của bạn hoạt động như một tài khoản tạm thời, để bạn có thể tiếp tục cuộc trò chuyện này sau, trên bất kỳ thiết bị nào. Chúng tôi không gửi SMS.", msg: 'Viết tin nhắn…',
+        auto: 'Tin nhắn được dịch tự động', needName: 'Vui lòng cho chúng tôi biết tên của bạn trước 🙂', err: 'Không gửi được. Vui lòng thử lại.', email: "Email (không bắt buộc)", resumeAsk: "Đã từng nhắn với chúng tôi?", resumeLink: "Tiếp tục cuộc trò chuyện", resumeTitle: "Tiếp tục cuộc trò chuyện của bạn", resumeHint: "Nhập cùng số điện thoại bạn đã dùng trước đây. Tin nhắn mới sẽ vào cùng cuộc trò chuyện. Vì quyền riêng tư, các tin nhắn trước không hiển thị ở đây.", newConv: "Bắt đầu cuộc trò chuyện mới", needPhone: "Vui lòng nhập số điện thoại kèm mã vùng 🙂", resumed: `Đã tiếp tục cuộc trò chuyện. Vì quyền riêng tư, các tin nhắn trước được lưu với ${A}.`,
+        keepTitle: "Để không bỏ lỡ câu trả lời, hãy để lại số điện thoại.", keepText: "Như vậy bạn có thể tiếp tục cuộc trò chuyện sau, từ bất kỳ thiết bị nào.", keepSave: "Lưu", keepLater: "Để sau", keepOk: "Đã lưu số điện thoại. Bạn có thể quay lại cuộc trò chuyện bất cứ lúc nào.",
+        privacy: "Chúng tôi dùng cookie và công cụ đo lường của Meta và Microsoft Clarity để cải thiện quảng cáo và trang này.",
+        mic: 'Ghi âm tin nhắn thoại', micErr: 'Không dùng được micro. Hãy kiểm tra quyền truy cập và thử lại.', recCancel: 'Hủy', voice: 'Tin nhắn thoại',
+        today: 'Hôm nay', yesterday: 'Hôm qua',
+        chips: [['💍 Đám cưới', 'Xin chào! Tôi muốn nhận báo giá cho một đám cưới.'], ['🥂 Sự kiện công ty', 'Xin chào! Tôi muốn nhận báo giá cho một sự kiện công ty.'], ['🎂 Sinh nhật', 'Xin chào! Tôi muốn nhận báo giá cho một bữa tiệc sinh nhật.'], ['🎻 Khác', 'Xin chào! Tôi muốn biết thêm về dịch vụ của bạn.']] },
+  ko: { status: '보통 몇 분 안에 답장합니다', welcome: `안녕하세요! 👋 ${A}에 연락해 주셔서 감사합니다. 행사에 대해 조금 알려 주세요: 날짜, 장소, 어떤 행사인지 말씀해 주시면 여기에서 답장드릴게요.`,
+        name: '이름', contact: "휴대폰 번호", hint: "휴대폰 번호는 임시 계정 역할을 해서, 나중에 어떤 기기에서든 이 대화를 이어갈 수 있습니다. 문자는 보내지 않습니다.", msg: '메시지를 입력하세요…',
+        auto: '메시지는 자동으로 번역됩니다', needName: '먼저 이름을 알려 주세요 🙂', err: '보내지 못했습니다. 다시 시도해 주세요.', email: "이메일 (선택)", resumeAsk: "이전에 대화한 적이 있나요?", resumeLink: "대화 이어가기", resumeTitle: "대화 이어가기", resumeHint: "이전에 사용한 휴대폰 번호를 입력하세요. 새 메시지는 같은 대화로 이어집니다. 개인정보 보호를 위해 이전 메시지는 여기에 표시되지 않습니다.", newConv: "새 대화 시작하기", needPhone: "지역 번호를 포함한 휴대폰 번호를 입력해 주세요 🙂", resumed: `대화를 이어갑니다. 개인정보 보호를 위해 이전 메시지는 ${A}에 저장되어 있습니다.`,
+        keepTitle: "답장을 놓치지 않도록 전화번호를 남겨 주세요.", keepText: "그러면 나중에 어떤 기기에서든 대화를 이어갈 수 있어요.", keepSave: "저장", keepLater: "나중에", keepOk: "전화번호가 저장되었습니다. 언제든 대화로 돌아올 수 있어요.",
+        privacy: "광고와 이 페이지를 개선하기 위해 쿠키와 Meta 및 Microsoft Clarity의 측정 도구를 사용합니다.",
+        mic: '음성 메시지 녹음', micErr: '마이크를 사용할 수 없습니다. 권한을 확인하고 다시 시도해 주세요.', recCancel: '취소', voice: '음성 메시지',
+        today: '오늘', yesterday: '어제',
+        chips: [['💍 결혼식', '안녕하세요! 결혼식 견적을 받고 싶어요.'], ['🥂 기업 행사', '안녕하세요! 기업 행사 견적을 받고 싶어요.'], ['🎂 생일', '안녕하세요! 생일 파티 견적을 받고 싶어요.'], ['🎻 기타', '안녕하세요! 서비스에 대해 알고 싶어요.']] },
+  ru: { status: 'Обычно отвечает в течение нескольких минут', welcome: `Здравствуйте! 👋 Спасибо, что написали ${A}. Расскажите немного о вашем мероприятии: дату, место и что вы празднуете, и я отвечу здесь.`,
+        name: 'Ваше имя', contact: "Номер мобильного", hint: "Ваш номер мобильного служит временной учётной записью, чтобы вы могли продолжить этот разговор позже на любом устройстве. Мы не отправляем SMS.", msg: 'Напишите сообщение…',
+        auto: 'Сообщения переводятся автоматически', needName: 'Сначала скажите, пожалуйста, ваше имя 🙂', err: 'Не удалось отправить. Попробуйте ещё раз.', email: "Email (необязательно)", resumeAsk: "Уже писали нам?", resumeLink: "Продолжить разговор", resumeTitle: "Продолжите разговор", resumeHint: "Введите тот же номер мобильного, что и раньше. Новые сообщения попадут в тот же разговор. В целях конфиденциальности прежние сообщения здесь не показываются.", newConv: "Начать новый разговор", needPhone: "Введите номер мобильного с кодом 🙂", resumed: `Разговор продолжен. В целях конфиденциальности прежние сообщения хранятся у ${A}.`,
+        keepTitle: "Чтобы не пропустить ответ, оставьте свой номер телефона.", keepText: "Так вы сможете продолжить разговор позже с любого устройства.", keepSave: "Сохранить", keepLater: "Не сейчас", keepOk: "Номер сохранён. Вы можете вернуться к разговору в любое время.",
+        privacy: "Мы используем cookie и инструменты аналитики Meta и Microsoft Clarity, чтобы улучшать рекламу и эту страницу.",
+        mic: 'Записать голосовое сообщение', micErr: 'Не удалось включить микрофон. Проверьте разрешение и попробуйте ещё раз.', recCancel: 'Отмена', voice: 'Голосовое сообщение',
+        today: 'Сегодня', yesterday: 'Вчера',
+        chips: [['💍 Свадьба', 'Здравствуйте! Хочу узнать стоимость для свадьбы.'], ['🥂 Корпоратив', 'Здравствуйте! Хочу узнать стоимость для корпоративного мероприятия.'], ['🎂 День рождения', 'Здравствуйте! Хочу узнать стоимость для дня рождения.'], ['🎻 Другое', 'Здравствуйте! Хочу узнать больше о ваших услугах.']] },
+  ht: { status: 'Anjeneral reponn nan kèk minit', welcome: `Bonjou! 👋 Mèsi paske w kontakte ${A}. Pale m yon ti kras sou evènman w lan: dat la, kote l ap fèt ak sa w ap selebre, epi m ap reponn ou isit la.`,
+        name: 'Non w', contact: "Nimewo selilè", hint: "Nimewo selilè w la sèvi tankou yon kont tanporè, pou w ka kontinye konvèsasyon sa a pita, sou nenpòt aparèy. Nou pa voye SMS.", msg: 'Ekri yon mesaj…',
+        auto: 'Mesaj yo tradui otomatikman', needName: 'Tanpri, di nou non w anvan 🙂', err: 'Nou pa t ka voye l. Eseye ankò.', email: "Imèl (si w vle)", resumeAsk: "Ou te deja pale avè n?", resumeLink: "Kontinye konvèsasyon an", resumeTitle: "Kontinye konvèsasyon w lan", resumeHint: "Antre menm nimewo selilè ou te itilize anvan an. Nouvo mesaj ou yo ap ale nan menm konvèsasyon an. Pou pwoteje vi prive w, ansyen mesaj yo pa parèt isit la.", newConv: "Kòmanse yon nouvo konvèsasyon", needPhone: "Tanpri antre nimewo selilè w ak kòd zòn nan 🙂", resumed: `Konvèsasyon an kontinye. Pou pwoteje vi prive w, ansyen mesaj yo rete anrejistre kay ${A}.`,
+        keepTitle: "Pou w pa rate repons lan, kite nimewo telefòn ou.", keepText: "Konsa ou ka kontinye konvèsasyon an pita, sou nenpòt aparèy.", keepSave: "Anrejistre", keepLater: "Pa kounye a", keepOk: "Nimewo a anrejistre. Ou ka retounen nan konvèsasyon an kilè w vle.",
+        privacy: "Nou itilize cookies ak zouti mezi Meta ak Microsoft Clarity pou amelyore piblisite nou yo ak paj sa a.",
+        mic: 'Anrejistre yon mesaj vokal', micErr: 'Nou pa ka itilize mikwo a. Verifye otorizasyon an epi eseye ankò.', recCancel: 'Anile', voice: 'Mesaj vokal',
+        today: 'Jodi a', yesterday: 'Yè',
+        chips: [['💍 Maryaj', 'Bonjou! Mwen ta renmen yon pri pou yon maryaj.'], ['🥂 Evènman konpayi', 'Bonjou! Mwen ta renmen yon pri pou yon evènman konpayi.'], ['🎂 Anivèsè', 'Bonjou! Mwen ta renmen yon pri pou yon fèt anivèsè.'], ['🎻 Lòt bagay', 'Bonjou! Mwen ta renmen kèk enfòmasyon sou sèvis nou yo.']] }
 };
 const qLang = new URLSearchParams(location.search).get('lang');
-const navLang = (qLang || navigator.language || 'en').slice(0, 2).toLowerCase();
-const t = T[navLang] || T.en;
+const savedLang = (() => { try { return localStorage.getItem('ss_chat_lang'); } catch {} })();
+let navLang = (qLang || savedLang || navigator.language || 'en').slice(0, 2).toLowerCase();
+let t = T[navLang] || T.en;
 document.documentElement.lang = T[navLang] ? navLang : 'en';
+// nome de cada idioma escrito no próprio idioma (seletor do topo)
+const LANG_NAMES = { en: 'English', es: 'Español', pt: 'Português', zh: '中文', vi: 'Tiếng Việt', ko: '한국어', ru: 'Русский', ht: 'Kreyòl ayisyen', fr: 'Français', it: 'Italiano', de: 'Deutsch' };
 
 const $ = id => document.getElementById(id);
 $('artist').innerHTML = D.esc(A).replace(/(\S+)$/, '<span class="gold">$1</span>');
-$('status').textContent = t.status;
-$('auto').textContent = t.auto;
+function applyLang() {
+  document.documentElement.lang = T[navLang] ? navLang : 'en';
+  $('status').textContent = t.status;
+  $('auto').textContent = t.auto;
+  $('input').placeholder = t.msg;
+  $('mic').setAttribute('aria-label', t.mic); $('rcancel').setAttribute('aria-label', t.recCancel);
+  if (!$('privacy').hidden) $('privacy').textContent = t.privacy;
+  $('lcode').textContent = (T[navLang] ? navLang : 'en').toUpperCase();
+  $('lsel').innerHTML = Object.entries(LANG_NAMES).map(([k, n]) => `<option value="${k}" ${k === (T[navLang] ? navLang : 'en') ? 'selected' : ''}>${n}</option>`).join('');
+}
+applyLang();
+$('lsel').onchange = () => {
+  navLang = $('lsel').value; t = T[navLang];
+  try { localStorage.setItem('ss_chat_lang', navLang); } catch {}
+  applyLang(); render();
+  // as respostas passam a chegar no idioma escolhido
+  if (conv) D.saveConversation(cid, { lang: navLang, navLang }).catch(() => {});
+};
 
 /* ───── Pixel do Meta (anúncios) ───── */
 const META = !!CONFIG.metaPixel && !D.DEMO;
@@ -200,12 +288,14 @@ const keepNo = () => { try { return !!localStorage.getItem('ss_keep_no_' + cid);
 // Código do país do celular. O padrão vem do idioma/região do aparelho; o cliente pode trocar.
 const CC = [['🇺🇸', 'US', '1'], ['🇧🇷', 'BR', '55'], ['🇲🇽', 'MX', '52'], ['🇨🇴', 'CO', '57'], ['🇻🇪', 'VE', '58'], ['🇦🇷', 'AR', '54'], ['🇨🇱', 'CL', '56'],
   ['🇵🇪', 'PE', '51'], ['🇪🇨', 'EC', '593'], ['🇵🇷', 'PR', '1'], ['🇩🇴', 'DO', '1'], ['🇨🇦', 'CA', '1'], ['🇵🇹', 'PT', '351'], ['🇪🇸', 'ES', '34'],
-  ['🇬🇧', 'GB', '44'], ['🇫🇷', 'FR', '33'], ['🇮🇹', 'IT', '39'], ['🇩🇪', 'DE', '49']];
+  ['🇬🇧', 'GB', '44'], ['🇫🇷', 'FR', '33'], ['🇮🇹', 'IT', '39'], ['🇩🇪', 'DE', '49'], ['🇭🇹', 'HT', '509'], ['🇨🇳', 'CN', '86'], ['🇻🇳', 'VN', '84'],
+  ['🇰🇷', 'KR', '82'], ['🇷🇺', 'RU', '7'], ['🇺🇦', 'UA', '380']];
 // País padrão pelo fuso horário do aparelho (mais confiável que o idioma); se não reconhecer, EUA.
 const TZ = { Sao_Paulo: 'BR', Bahia: 'BR', Fortaleza: 'BR', Recife: 'BR', Belem: 'BR', Manaus: 'BR', Cuiaba: 'BR', Campo_Grande: 'BR', Porto_Velho: 'BR', Boa_Vista: 'BR', Rio_Branco: 'BR', Maceio: 'BR', Araguaina: 'BR', Santarem: 'BR', Noronha: 'BR',
   Mexico_City: 'MX', Cancun: 'MX', Monterrey: 'MX', Merida: 'MX', Tijuana: 'MX', Chihuahua: 'MX', Hermosillo: 'MX', Mazatlan: 'MX', Bogota: 'CO', Caracas: 'VE',
   Buenos_Aires: 'AR', Cordoba: 'AR', Mendoza: 'AR', Santiago: 'CL', Lima: 'PE', Guayaquil: 'EC', Puerto_Rico: 'PR', Santo_Domingo: 'DO',
-  Toronto: 'CA', Vancouver: 'CA', Montreal: 'CA', Edmonton: 'CA', Winnipeg: 'CA', Halifax: 'CA', Lisbon: 'PT', Madrid: 'ES', London: 'GB', Paris: 'FR', Rome: 'IT', Berlin: 'DE' };
+  Toronto: 'CA', Vancouver: 'CA', Montreal: 'CA', Edmonton: 'CA', Winnipeg: 'CA', Halifax: 'CA', Lisbon: 'PT', Madrid: 'ES', London: 'GB', Paris: 'FR', Rome: 'IT', Berlin: 'DE',
+  'Port-au-Prince': 'HT', Shanghai: 'CN', Ho_Chi_Minh: 'VN', Saigon: 'VN', Seoul: 'KR', Moscow: 'RU', Kyiv: 'UA', Kiev: 'UA' };
 const region = (() => { try { return TZ[(Intl.DateTimeFormat().resolvedOptions().timeZone || '').split('/').pop()]; } catch {} })() || 'US';
 let ccSel = (() => { try { return sessionStorage.getItem('ss_cc'); } catch {} })() || region;
 const ccOf = r => (CC.find(c => c[1] === r) || CC[0])[2];
@@ -246,6 +336,10 @@ function render() {
     const dl = dayLabel(m.createdAt);
     if (dl !== lastDay) { html += `<div class="day">${D.esc(dl)}</div>`; lastDay = dl; }
     const me = m.from === 'visitor';
+    if (m.kind === 'audio') {
+      html += `<div class="row ${me ? 'me' : 'them'}${m.pending ? ' pending' : ''}"><div class="bubble audio"><span class="vlabel">${MIC_SVG}${D.esc(t.voice)} · ${fmtDur(m.dur)}</span><span data-aud="${D.esc(m.id)}"></span><span class="meta">${fmtTime(m.createdAt)}</span></div></div>`;
+      continue;
+    }
     const text = me ? m.text : (m.textVisitor || m.text);
     html += `<div class="row ${me ? 'me' : 'them'}${m.pending ? ' pending' : ''}"><div class="bubble">${D.esc(text)}<span class="meta">${fmtTime(m.createdAt)}</span></div></div>`;
   }
@@ -262,6 +356,7 @@ function render() {
   const keep = ['phone'].map(id => [id, $(id)?.value]);
   box.innerHTML = html;
   keep.forEach(([id, v]) => { if (v != null && $(id)) $(id).value = v; });
+  box.querySelectorAll('[data-aud]').forEach(el => el.replaceWith(audioEl([...msgs, ...pending].find(m => m.id === el.dataset.aud))));
   $('cc') && ($('cc').onchange = () => { ccSel = $('cc').value; try { sessionStorage.setItem('ss_cc', ccSel); } catch {} });
   $('toResume') && ($('toResume').onclick = () => { resumeMode = true; render(); $('phone')?.focus(); });
   $('toNew') && ($('toNew').onclick = () => { resumeMode = false; render(); });
@@ -286,6 +381,7 @@ function render() {
 function grow() {
   const i = $('input'); i.style.height = 'auto'; i.style.height = Math.min(i.scrollHeight, 140) + 'px';
   $('send').disabled = !i.value.trim();
+  $('form').classList.toggle('empty', !i.value.trim());
 }
 $('input').addEventListener('input', grow);
 $('input').addEventListener('keydown', e => {
@@ -341,6 +437,112 @@ $('form').addEventListener('submit', async e => {
     $('input').value = text; grow(); toast(t.err);
   }
 });
+
+/* ───── Mensagem de voz (até 3 minutos) ───── */
+const MIC_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>';
+const MAX_REC = 180;
+const fmtDur = s => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const canRec = !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
+if (canRec) $('form').classList.add('can-mic');
+const audioEls = new Map();   // mantém o player entre uma atualização e outra da tela
+function audioEl(m) {
+  if (!m) return document.createTextNode('');
+  let a = audioEls.get(m.id);
+  if (!a) {
+    a = document.createElement('audio'); a.controls = true; a.preload = 'metadata';
+    audioEls.set(m.id, a);
+    if (m._url) a.src = m._url;
+    else D.loadAudio(cid, m.id, m.parts, m.mime).then(u => { a.src = u; }).catch(() => setTimeout(() => D.loadAudio(cid, m.id, m.parts, m.mime).then(u => { a.src = u; }).catch(() => {}), 3000));
+  }
+  return a;
+}
+let rec = null, recStream = null, recChunks = [], recStart = 0, recTimer = null, recSend = false;
+function pickMime() {
+  for (const m of ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/aac', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus']) {
+    try { if (MediaRecorder.isTypeSupported(m)) return m; } catch {}
+  }
+  return '';
+}
+async function startRec() {
+  if (rec || !cid) return;
+  // quem está continuando a conversa precisa do celular antes
+  if (!conv && resumeMode && !D.phoneKey($('phone')?.value.trim() || '', ccOf(ccSel))) { toast(t.needPhone); $('phone')?.focus(); return; }
+  try {
+    recStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  } catch (e) { console.warn(e); toast(t.micErr); return; }
+  const mime = pickMime();
+  try { rec = new MediaRecorder(recStream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 32000 }); }
+  catch { rec = new MediaRecorder(recStream); }
+  recChunks = []; recSend = false;
+  rec.ondataavailable = e => { if (e.data && e.data.size) recChunks.push(e.data); };
+  rec.onstop = () => {
+    const dur = (Date.now() - recStart) / 1000, type = rec.mimeType || mime || 'audio/webm';
+    recStream.getTracks().forEach(x => x.stop()); clearInterval(recTimer);
+    $('form').classList.remove('recording'); $('send').disabled = !$('input').value.trim();
+    const blob = new Blob(recChunks, { type }); rec = null;
+    if (recSend && dur >= 1 && blob.size > 500) sendAudio(blob, Math.min(dur, MAX_REC), type);
+  };
+  rec.start(1000); recStart = Date.now();
+  $('form').classList.add('recording'); $('send').disabled = false; $('rtime').textContent = '0:00';
+  recTimer = setInterval(() => {
+    const s = (Date.now() - recStart) / 1000; $('rtime').textContent = fmtDur(Math.floor(s));
+    if (s >= MAX_REC) stopRec(true);   // chegou a 3 minutos: envia
+  }, 250);
+}
+function stopRec(send) { if (!rec) return; recSend = send; try { rec.state !== 'inactive' && rec.stop(); } catch {} }
+$('mic').onclick = startRec;
+$('rcancel').onclick = () => stopRec(false);
+
+async function sendAudio(blob, dur, mime) {
+  const isNew = !conv;
+  let name = conv?.name || '', contact = conv?.contact || '', phone = conv?.phone || '', email = conv?.email || '', key = conv?.phoneKey || '';
+  const resuming = isNew && resumeMode;
+  if (resuming) {
+    const typed = $('phone').value.trim(), cc = ccOf(ccSel);
+    key = D.phoneKey(typed, cc);
+    if (!key) { toast(t.needPhone); return; }
+    phone = typed.startsWith('+') ? typed : '+' + cc + ' ' + typed.replace(/^0+/, ''); contact = phone;
+  }
+  const now = Date.now(), url = URL.createObjectURL(blob);
+  const p = { id: 'p' + now, from: 'visitor', kind: 'audio', dur, mime, createdAt: now, pending: true, _url: url };
+  pending.push(p); render();
+  try {
+    if (isNew) await D.saveConversation(cid, { name, contact, phone, email, phoneKey: key, src: sessionSource(), ...sessionCampaign(), ...(META ? D.metaIds() : {}), ...(resuming ? { resumed: true } : {}), navLang, lang: navLang, createdAt: now, updatedAt: now, lastText: '🎤 ' + t.voice, lastFrom: 'visitor', unreadAdmin: true, visitorSeenAt: now });
+    const parts = D.audioParts(blob.size);
+    const mid = await D.addMessage(cid, { from: 'visitor', kind: 'audio', text: '', dur: Math.round(dur), mime, parts, createdAt: now });
+    await D.saveAudio(cid, mid, blob);
+    D.cacheAudio(mid, url);
+    const el = audioEls.get(p.id); if (el) { audioEls.delete(p.id); audioEls.set(mid, el); }
+    if (META && isNew) {
+      const ev = resuming ? 'Contact' : 'Lead', id = ev.toLowerCase() + '_' + cid;
+      fbqTrack(ev, id); D.metaEvent(ev, { eventId: id, xid: cid, ph: key });
+    }
+    pending = pending.filter(x => x !== p); render();
+    // vira texto, traduz para português e avisa o músico
+    const tr = await D.transcribe(blob, conv?.lang || navLang);
+    let lang = tr.lang || conv?.lang || navLang, textPt = '';
+    if (tr.text) { const r = await D.translate(tr.text, 'pt', lang); lang = r.lang || lang; textPt = r.translation || tr.text; }
+    await D.updateMessage(cid, mid, tr.text ? { text: tr.text, lang, textPt } : { trFail: true, lang });
+    const preview = '🎤 ' + (textPt || 'Mensagem de voz');
+    await D.saveConversation(cid, { lang, updatedAt: Date.now(), lastText: preview, lastFrom: 'visitor', unreadAdmin: true });
+    D.notifyAdmin({ title: name || phone || 'Novo cliente', body: preview, tag: cid, url: 'admin.html#c=' + cid });
+    const lastMail = conv?.lastAdminEmailAt || 0;
+    if (isNew || Date.now() - lastMail > 15 * 60e3) {
+      D.saveConversation(cid, { lastAdminEmailAt: Date.now() });
+      D.sendEmail({
+        to_email: CONFIG.notifyEmail, to_name: A, from_name: name || phone || 'Cliente',
+        subject: `${isNew ? 'Nova conversa' : 'Nova mensagem de voz'}${name || phone ? ' de ' + (name || phone) : ''}`,
+        message: preview + (tr.text && lang !== 'pt' ? `\n\n(Original em ${D.langName(lang)}: ${tr.text})` : ''),
+        link: new URL('admin.html#c=' + cid, location.href).href
+      });
+    }
+  } catch (err) {
+    console.error(err);
+    pending = pending.filter(x => x !== p); render(); toast(t.err);
+  }
+}
+// enviar durante a gravação = parar e mandar o áudio
+$('form').addEventListener('submit', e => { if (rec) { e.preventDefault(); e.stopImmediatePropagation(); stopRec(true); } }, true);
 
 let lastSeen = 0;
 function seen() {

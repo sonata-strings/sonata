@@ -1,6 +1,7 @@
 // ─────────────────────────────────────────────────────────────
 //  Cloudflare Worker "sonata-chat"
 //  • /translate  → detecta o idioma e traduz (Workers AI)
+//  • /transcribe → mensagem de voz do chat vira texto (Whisper, Workers AI)
 //  • /notify     → manda push para o iPhone do músico
 //  • /subscribe, /test, /badge → só quem está logado e faz parte da equipe
 //  • /cal/sync, /cal/link → o app manda a agenda; /cal/<chave>.ics → agenda assinada (Google / iPhone)
@@ -55,6 +56,15 @@ export default {
       }
       if (!okOrigin) return json({ error: 'origin not allowed' }, 403);
       if (req.method !== 'POST') return json({ error: 'method' }, 405);
+      // ── mensagem de voz: o chat manda o áudio (WAV 16 kHz) e recebe o texto ──
+      if (p === '/transcribe') {
+        if (!limit(req, 'ts', 12)) return json({ error: 'slow down' }, 429);
+        const buf = new Uint8Array(await req.arrayBuffer());
+        if (buf.length < 1000) return json({ text: '', lang: '' });
+        if (buf.length > 9e6) return json({ error: 'áudio grande demais' }, 413);
+        const hint = /^[a-z]{2}$/.test(url.searchParams.get('lang') || '') ? url.searchParams.get('lang') : '';
+        return json(await transcribe(env, buf, hint));
+      }
       const body = await req.json().catch(() => ({}));
 
       if (p === '/translate') {
@@ -198,6 +208,25 @@ Reply with ONLY a JSON object: {"lang":"xx","translation":"..."}`;
 
 /* ───────────── limite simples por IP (memória do isolate) ───────────── */
 const hits = new Map();
+/* ───────────── voz → texto (Whisper, Workers AI) ───────────── */
+function b64(u8) {
+  let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+async function transcribe(env, u8, hint) {
+  try {
+    const r = await env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio: b64(u8), task: 'transcribe', vad_filter: true });
+    const text = String(r?.text || '').trim();
+    return { text, lang: (r?.transcription_info?.language || hint || '').slice(0, 2), model: 'turbo' };
+  } catch (e) {
+    console.warn('whisper turbo', e?.message);
+    try {
+      const r = await env.AI.run('@cf/openai/whisper', { audio: [...u8] });
+      return { text: String(r?.text || '').trim(), lang: hint, model: 'whisper' };
+    } catch (e2) { console.warn('whisper', e2?.message); return { text: '', lang: hint, error: 'transcribe' }; }
+  }
+}
+
 function limit(req, key, perMin) {
   const ip = req.headers.get('CF-Connecting-IP') || 'x';
   const k = key + ip, now = Date.now();

@@ -31,6 +31,16 @@ service cloud.firestore {
         allow create: if isVisitor(cid) && request.resource.data.from == 'visitor';
         allow update: if isVisitor(cid) && resource.data.from == 'visitor';
       }
+
+      // Mensagens de voz: o áudio fica em pedaços de até 700 KB; ninguém edita, só admin apaga
+      match /audio/{aid} {
+        allow read: if isMember() || isVisitor(cid);
+        allow create: if isVisitor(cid)
+          && request.resource.data.keys().hasOnly(['mid', 'i', 'data'])
+          && request.resource.data.data is bytes && request.resource.data.data.size() <= 720000
+          && request.resource.data.i is int && request.resource.data.i < 8;
+        allow delete: if isAdmin();
+      }
     }
 
     // Agenda: a equipe toda vê; só admin edita

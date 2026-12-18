@@ -278,6 +278,10 @@
   .llist { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); }
   .llist i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
   .btn.wide { display: block; text-align: center; margin-bottom: 14px; }
+  .bubble.audio { min-width: 240px; }
+  .bubble.audio audio { display: block; width: 100%; height: 40px; margin: 2px 0 6px; }
+  .bubble.audio .vlabel { display: block; font-size: 12px; opacity: .75; margin-bottom: 4px; }
+  .bubble.audio .vt { display: block; white-space: pre-wrap; } .bubble.audio .vt.muted { opacity: .6; font-style: italic; }
   .rtable { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13.5px; }
   .rtable th { text-align: right; font-weight: 500; color: var(--muted); font-size: 11.5px; padding: 0 0 6px 6px; }
   .rtable th:first-child, .rtable td:first-child { text-align: left; padding-left: 0; }
@@ -727,6 +731,21 @@ function renderChatHead() {
   $('chint').textContent = !canEdit() || l === 'pt' ? '' : `Você escreve em português e ${c.name?.split(' ')[0] || 'o cliente'} recebe em ${D.langName(l)}.`;
 }
 
+/* mensagens de voz: o player é guardado para não parar de tocar quando a tela atualiza */
+const audioEls = new Map();
+const fmtDur = s => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function audioEl(m) {
+  const k = m._k || m.id;
+  let a = audioEls.get(k);
+  if (!a) {
+    a = document.createElement('audio'); a.controls = true; a.preload = 'metadata'; audioEls.set(k, a);
+    const load = () => D.loadAudio(m._cid || openCid, m.id, m.parts, m.mime).then(u => { a.src = u; });
+    load().catch(() => setTimeout(() => load().catch(() => {}), 4000));
+    a.onerror = () => { if (a.src && !a._warned) { a._warned = true; toast('Este aparelho não conseguiu tocar o áudio. A transcrição está logo abaixo.'); } };
+  }
+  return a;
+}
+
 function renderMsgs() {
   const box = $('cmsgs');
   const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 100;
@@ -745,6 +764,13 @@ function renderMsgs() {
       text = o && translated ? m.textVisitor : m.text;
       if (m.pending) tag = `<span class="orig-tag">${ICON.globe} traduzindo…</span>`;
       else if (translated) tag = `<button class="orig-tag" data-orig="${esc(key)}">${ICON.globe} ${o ? 'Mostrando o que o cliente recebeu' : `Enviado em ${esc(D.langName(m.visLang))}`} · <u>${o ? 'ver em português' : 'ver'}</u></button>`;
+    } else if (m.kind === 'audio') {
+      const foreign = m.lang && m.lang !== 'pt';
+      const tx = o || !m.textPt ? m.text : m.textPt;
+      const body = m.trFail ? '<span class="vt muted">Não foi possível transcrever este áudio.</span>' : !m.text ? '<span class="vt muted">transcrevendo…</span>' : `<span class="vt">${esc(tx)}</span>`;
+      if (foreign && m.text) tag = `<button class="orig-tag" data-orig="${esc(key)}">${ICON.globe} ${o ? 'Transcrição original' : `Falado em ${esc(D.langName(m.lang))}`} · <u>${o ? 'ver tradução' : 'ver original'}</u></button>`;
+      html += `<div class="row them"><div class="bubble audio${o ? ' orig' : ''}"><span class="vlabel">🎤 Mensagem de voz · ${fmtDur(m.dur)}</span><span data-aud="${esc(key)}"></span>${body}<span class="meta">${fmt(new Date(m.createdAt), { hour: '2-digit', minute: '2-digit' })}</span></div>${tag}</div>`;
+      continue;
     } else {
       const foreign = m.lang && m.lang !== 'pt';
       text = o || !m.textPt ? m.text : m.textPt;
@@ -754,6 +780,7 @@ function renderMsgs() {
     html += `<div class="row ${me ? 'me' : 'them'}${m.pending ? ' pending' : ''}"><div class="bubble${o ? ' orig' : ''}">${esc(text)}<span class="meta">${fmt(new Date(m.createdAt), { hour: '2-digit', minute: '2-digit' })}</span></div>${tag}</div>`;
   }
   box.innerHTML = html || `<div class="empty">Sem mensagens.</div>`;
+  box.querySelectorAll('[data-aud]').forEach(el => { const m = cmsgs.find(x => (x._k || x.id) === el.dataset.aud); el.replaceWith(m ? audioEl(m) : document.createTextNode('')); });
   box.querySelectorAll('[data-orig]').forEach(b => b.onclick = () => { const id = b.dataset.orig; showOrig.has(id) ? showOrig.delete(id) : showOrig.add(id); renderMsgs(); });
   if (atBottom || cpending.length || !renderMsgs._init) { box.scrollTop = box.scrollHeight; renderMsgs._init = true; }
 }
@@ -764,8 +791,9 @@ cinput.addEventListener('input', grow);
 cinput.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)) { e.preventDefault(); $('cform').requestSubmit(); } });
 
 const MAIL_SUBJ = { en: `New message from ${CONFIG.artistName}`, es: `Nuevo mensaje de ${CONFIG.artistName}`, fr: `Nouveau message de ${CONFIG.artistName}`,
-  it: `Nuovo messaggio da ${CONFIG.artistName}`, de: `Neue Nachricht von ${CONFIG.artistName}`, pt: `Nova mensagem de ${CONFIG.artistName}` };
-const MAIL_CTA = { en: 'Reply here:', es: 'Responde aquí:', fr: 'Répondez ici :', it: 'Rispondi qui:', de: 'Hier antworten:', pt: 'Responda aqui:' };
+  it: `Nuovo messaggio da ${CONFIG.artistName}`, de: `Neue Nachricht von ${CONFIG.artistName}`, pt: `Nova mensagem de ${CONFIG.artistName}`,
+  zh: `${CONFIG.artistName} 的新消息`, vi: `Tin nhắn mới từ ${CONFIG.artistName}`, ko: `${CONFIG.artistName}의 새 메시지`, ru: `Новое сообщение от ${CONFIG.artistName}`, ht: `Nouvo mesaj nan men ${CONFIG.artistName}` };
+const MAIL_CTA = { en: 'Reply here:', es: 'Responde aquí:', fr: 'Répondez ici :', it: 'Rispondi qui:', de: 'Hier antworten:', pt: 'Responda aqui:', zh: '在这里回复：', vi: 'Trả lời tại đây:', ko: '여기에서 답장하세요:', ru: 'Ответить здесь:', ht: 'Reponn isit la:' };
 
 $('cform').onsubmit = async e => {
   e.preventDefault();
